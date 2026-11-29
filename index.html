@@ -338,6 +338,8 @@ body{padding-bottom:calc(92px + env(safe-area-inset-bottom,0px))}
       <label class="switch"><span><b>얼굴 가리기</b><br><span class="muted" style="font-size:.84rem">리포트를 공유할 때 아이들 얼굴을 모자이크해요</span></span><input type="checkbox" id="blur" checked></label>
       <input type="file" id="file" accept="video/*" class="vh">
       <label for="file" class="btn primary big" id="pickBtn">사진첩에서 영상 고르기</label>
+      <button type="button" class="btn big" id="sampleBtn" style="margin-top:8px">▶ 샘플 영상으로 체험하기</button>
+      <small class="muted" style="display:block;text-align:center;font-size:.8rem;margin-top:6px">영상이 없어도 실내 투구 영상(45초, 얼굴 가림)으로 바로 분석해 볼 수 있어요</small>
       <p class="err" id="homeErr" hidden></p>
     </form>
     <ol class="steps">
@@ -967,14 +969,24 @@ async function openVideo(f){
   }
   return{ok:false,diag:log.join(" | ")};
 }
-$("file").addEventListener("change",async e=>{
-  const f=e.target.files[0];e.target.value="";if(!f)return;
+$("file").addEventListener("change",e=>{const f=e.target.files[0];e.target.value="";if(f)loadFile(f)});
+/* 샘플 영상 체험: 영상이 없는 사람(심사위원 등)도 바로 분석해 볼 수 있게, 얼굴을 가린 투구 영상을 불러와 같은 과정으로 분석한다.
+   저장해 둔 설정(종목·거리 등)은 바꾸지 않는다 */
+const SAMPLE_URL="sample/pitching.mp4";
+$("sampleBtn").addEventListener("click",async()=>{
+  const b=$("sampleBtn"),old=b.textContent;b.disabled=true;b.textContent="샘플 영상 받는 중…";$("homeErr").hidden=true;
+  try{const r=await fetch(SAMPLE_URL);if(!r.ok)throw new Error("HTTP "+r.status);const bl=await r.blob();
+    const f=new File([bl],"샘플_투구영상.mp4",{type:"video/mp4"});
+    await loadFile(f,{mode:"PITCHING",hand:"R",dist:"0",ballOnly:true,sample:true})}
+  catch(err){console.error(err);const el=$("homeErr");el.hidden=false;el.textContent="샘플 영상을 받지 못했어요. 인터넷 연결을 확인하고 다시 눌러주세요."}
+  finally{b.disabled=false;b.textContent=old}});
+async function loadFile(f,over){
   $("homeErr").hidden=true;
   state.cancel=true;await new Promise(r=>setTimeout(r,60));
   resetVideo();pickBusy=false;pickPending=null;
-  store.set("pb_settings",{...store.get("pb_settings",{}),...settings()});
+  if(!over)store.set("pb_settings",{...store.get("pb_settings",{}),...settings()});
   if(state.url)URL.revokeObjectURL(state.url);
-  state={name:f.name,file:f,pid:curPlayer().id,...settings()};
+  state={name:f.name,file:f,pid:curPlayer().id,...settings(),...(over||{})};
   show("pick");$("pickMsg").hidden=false;$("pickMsg").textContent="영상을 불러오는 중…";$("startScan").disabled=true;
   const res=await openVideo(f);
   if(!res.ok){show("home");const el=$("homeErr");el.hidden=false;
@@ -987,7 +999,9 @@ $("file").addEventListener("change",async e=>{
   const st0=await autoFind();
   $("pickT").value=vid.duration?Math.round(st0/vid.duration*1000):0;await pickAt(+$("pickT").value);
   if(st0>0&&state.cands&&state.cands.length&&state.sel==null)$("pickMsg").textContent=`앞부분 인트로를 건너뛰고 ${fmt(st0)} 장면에서 ${state.cands.length}명을 찾았어요. 분석할 선수를 터치하세요.`;
-});
+  if(state.sample&&state.cands&&state.cands.length){if(state.sel==null){let bi=0;state.cands.forEach((c,i)=>{if(c.box[3]-c.box[1]>state.cands[bi].box[3]-state.cands[bi].box[1])bi=i});state.sel=bi;drawPick()}
+    const m=$("pickMsg");m.hidden=false;m.textContent="샘플 영상이에요. 선수를 자동으로 골라 두었어요. 아래 '분석 시작'을 눌러주세요."}
+}
 
 /* --- 2. 선수 선택 --- */
 let pickBusy=false,pickPending=null;
