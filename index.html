@@ -64,6 +64,7 @@
 @keyframes spShadow{0%,100%{transform:scale(.7);opacity:.55}50%{transform:scale(1);opacity:1}}
 @keyframes spSpin{to{transform:rotate(360deg)}}
 @keyframes spLoad{0%{left:-40%}100%{left:100%}}
+#splash .sp-bar.det i{animation:none;left:0;transition:width .25s ease}
 @media (prefers-reduced-motion:reduce){#splash .sp-ball,#splash .sp-seam,#splash .sp-shadow,#splash .sp-bar i{animation:none}#splash .sp-bar i{left:30%}}
 </style>
 </head>
@@ -81,7 +82,13 @@
   const t2=setTimeout(()=>{if(!done)msg.textContent="처음 한 번은 AI를 내려받느라 조금 걸려요"},3500);
   window.hideSplash=function(){if(done)return;done=true;clearTimeout(t1);clearTimeout(t2);
     setTimeout(()=>{sp.classList.add("out");setTimeout(()=>sp.remove(),500)},Math.max(0,1200-(Date.now()-t0)))};
-  setTimeout(window.hideSplash,12000);})();
+  /* AI 파일을 내려받는 동안은 진행률을 보여주고, 계속 받아지고 있으면 12초가 지나도 기다린다(최대 90초) */
+  let lastP=0,lastAt=0;const bar=sp.querySelector(".sp-bar"),bi=bar&&bar.querySelector("i");
+  window.splashProgress=function(f,text){if(done)return;lastAt=Date.now();
+    if(f!=null){lastP=f;if(bar){bar.classList.add("det");bi.style.width=Math.round(f*100)+"%"}}
+    msg.textContent=text||("AI 내려받는 중 "+Math.round(f*100)+"%")};
+  setTimeout(function chk(){const el=Date.now()-t0;if(done)return;
+    if(el<90000&&lastAt&&Date.now()-lastAt<5000)return setTimeout(chk,2000);window.hideSplash()},12000);})();
 </script>
 
 <style>
@@ -794,7 +801,16 @@ async function loadModel(){
   try{
     try{await tf.setBackend("webgl")}catch{await tf.setBackend("cpu")}
     await tf.ready();
-    model=await tf.loadGraphModel("model/model.json");
+    const prog=f=>{const p=Math.round(f*100);setStatus(`AI 준비 중 ${p}%`,"");window.splashProgress&&window.splashProgress(f)};prog(0);
+    /* 실제로 받은 바이트 수로 진행률을 계산한다(AI 파일 합계 약 9.7MB) */
+    const TOTAL=9697869;let got=0;
+    const pf=async(url,init)=>{const r=await fetch(url,init);if(!r.body||!window.ReadableStream||!r.ok)return r;
+      const rd=r.body.getReader();
+      const st=new ReadableStream({async pull(c){const{done,value}=await rd.read();if(done){c.close();return}got+=value.byteLength;prog(Math.min(.99,got/TOTAL));c.enqueue(value)}});
+      return new Response(st,{status:r.status,statusText:r.statusText,headers:r.headers})};
+    try{model=await tf.loadGraphModel("model/model.json",{fetchFunc:pf})}
+    catch(err){console.warn("진행률 없이 다시 불러오기",err);model=await tf.loadGraphModel("model/model.json")}
+    setStatus("AI 준비 마무리 중…","");window.splashProgress&&window.splashProgress(1,"AI 준비 마무리 중…");await new Promise(r=>setTimeout(r,60));
     for(const S of[256,320]){const z=tf.zeros([1,S,S,3],"int32");const o=model.execute(z);o.dataSync();o.dispose();z.dispose()}
     setStatus("AI 준비됨","ok");
   }catch(e){console.error(e);setStatus("AI 불러오기 실패","err");
