@@ -2611,27 +2611,30 @@ function drawFigure(svg,pose,opt){
   const C={jf:"url(#gjf)",jb:"#244d9c",pf:"url(#gpf)",pb:"#c5ccdc",sf:"url(#gsf)",sb:"#cc9a78",sk:"url(#gsk)",skb:"#1b2c58",shoe:"#1d222d",sole:"#eef0f4",cap:"#1c2f63",glove:"#8d5a2b",gloveb:"#6e4420",ol:"#18213f"};
   const P2=(a,r,ang)=>[a[0]+r*Math.cos(ang),a[1]+r*Math.sin(ang)];
   /* 굵기가 변하는 둥근 막대(팔다리 한 마디) */
+  let PASS="f";
+  const sty=fill=>PASS==="o"?`style="fill:${C.ol};stroke:${C.ol}" stroke-width="3.2" stroke-linejoin="round"`:`style="fill:${fill}"`;
+  const G=fn=>{PASS="o";const o=fn();PASS="f";return o+fn()};
   const cap=(a,b,r1,r2,fill)=>{
     const dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy),th=Math.atan2(dy,dx);
-    const st=`style="fill:${fill};stroke:${C.ol}" stroke-width="1.25" stroke-linejoin="round"`;
+    const st=sty(fill);
     if(L<Math.abs(r1-r2)+.2){const big=r1>=r2?[a,r1]:[b,r2];return`<circle cx="${f1(big[0][0])}" cy="${f1(big[0][1])}" r="${big[1]}" ${st}/>`}
     const c=Math.acos((r1-r2)/L),a1=th+c,a2=th-c;
     const p1=P2(a,r1,a1),q1=P2(b,r2,a1),q2=P2(b,r2,a2),p2=P2(a,r1,a2);
     const lgB=2*c>Math.PI?1:0,lgA=2*c<Math.PI?1:0;
     return`<path d="M${f1(p1[0])} ${f1(p1[1])}L${f1(q1[0])} ${f1(q1[1])}A${r2} ${r2} 0 ${lgB} 0 ${f1(q2[0])} ${f1(q2[1])}L${f1(p2[0])} ${f1(p2[1])}A${r1} ${r1} 0 ${lgA} 0 ${f1(p1[0])} ${f1(p1[1])}Z" ${st}/>`};
-  const dot=(a,r,fill)=>`<circle cx="${f1(a[0])}" cy="${f1(a[1])}" r="${r}" style="fill:${fill};stroke:${C.ol}" stroke-width="1.25"/>`;
+  const dot=(a,r,fill)=>`<circle cx="${f1(a[0])}" cy="${f1(a[1])}" r="${r}" ${sty(fill)}/>`;
   const unit=(a,b)=>{const dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy)||1;return[dx/L,dy/L]};
   const along=(a,u,d)=>[a[0]+u[0]*d,a[1]+u[1]*d];
   /* 신발: 정강이 방향에 맞춰 살짝 기울어도 바닥에 거의 평평하게 */
   const shoe=(k,a,col)=>{
     const u=unit(k,a),ang=Math.atan2(-u[0],u[1])*.55;   /* 발 기울기 */
     const T=(x,y)=>{const c=Math.cos(ang),s=Math.sin(ang);return[a[0]+x*c-y*s,a[1]+x*s+y*c]};
-    const pts=[[-4.2,-4.6],[1.5,-5.6],[5.2,-3.2],[10.6,-.6],[11.4,2.2],[-4.6,2.2]].map(p=>T(p[0],p[1]));
+    const pts=[[-4.4,-5.4],[1.5,-6.4],[5.6,-3.6],[11.4,-.4],[12.2,2.2],[-4.8,2.2]].map(p=>T(p[0],p[1]));
     const sole=[[-4.6,.4],[11.4,.4],[11.4,2.4],[-4.6,2.4]].map(p=>T(p[0],p[1]));
     const pp=q=>q.map(p=>f1(p[0])+" "+f1(p[1])).join("L");
-    return`<path d="M${pp(pts)}Z" style="fill:${C.shoe};stroke:${C.ol}" stroke-width="1.25" stroke-linejoin="round"/><path d="M${pp(sole)}Z" style="fill:${C.sole}"/>`};
-  const leg=(h,k,a,near)=>cap(h,k,6.6,4.9,near?C.pf:C.pb)+cap(k,a,3.9,2.7,near?C.sk:C.skb)+dot(k,4.6,near?C.pf:C.pb)+shoe(k,a,near);
-  const arm=(s,e,w,near)=>cap(s,e,3.7,3.2,near?C.jf:C.jb)+cap(e,w,2.9,2.1,near?C.sf:C.sb)+dot(w,2.6,near?C.sf:C.sb);
+    return`<path d="M${pp(pts)}Z" ${sty(C.shoe)}/>`+(PASS==="f"?`<path d="M${pp(sole)}Z" style="fill:${C.sole}"/><path d="M${pp([[1,-5.4],[5.4,-3],[3.2,-1.2],[-.6,-3.4]].map(p=>T(p[0],p[1])))}Z" style="fill:#fff;opacity:.9"/>`:"")};
+  const leg=(h,k,a,near)=>G(()=>cap(h,k,7.4,5.2,near?C.pf:C.pb)+cap(k,a,4.8,2.9,near?C.sk:C.skb)+dot(k,5.1,near?C.pf:C.pb)+shoe(k,a,near));
+  const arm=(s,e,w,near)=>G(()=>cap(s,e,4.2,3.5,near?C.jf:C.jb)+cap(e,w,3.4,2.4,near?C.sf:C.sb)+dot(w,3.1,near?C.sf:C.sb));
   const mid=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2];
   const gr=(id,a,b)=>`<linearGradient id="${id}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="${a}"/><stop offset=".58" stop-color="${a}"/><stop offset=".58" stop-color="${b}"/><stop offset="1" stop-color="${b}"/></linearGradient>`;
   let s=`<defs>${gr("gjf","#4d8cff","#2a5fc8")}${gr("gpf","#ffffff","#cdd5e6")}${gr("gsf","#ffd7b5","#eeaf86")}${gr("gsk","#3a5cb0","#22397a")}</defs>`;
@@ -2642,12 +2645,11 @@ function drawFigure(svg,pose,opt){
   /* 뒤쪽 팔·다리 */
   s+=arm(J.sb,J.eb,J.wb,false);
   if(opt.mode==="PITCHING"){const u=unit(J.eb,J.wb),g=along(J.wb,u,3.6);
-    s+=`<ellipse cx="${f1(g[0])}" cy="${f1(g[1])}" rx="5.6" ry="5" transform="rotate(${f1(Math.atan2(u[1],u[0])*57.3)} ${f1(g[0])} ${f1(g[1])})" style="fill:${C.gloveb};stroke:${C.ol}" stroke-width="1.25"/>`}
+    s+=`<ellipse cx="${f1(g[0])}" cy="${f1(g[1])}" rx="5.6" ry="5" transform="rotate(${f1(Math.atan2(u[1],u[0])*57.3)} ${f1(g[0])} ${f1(g[1])})" style="fill:${C.gloveb};stroke:${C.ol}" stroke-width="1.5"/>`}
   s+=leg(J.hp,J.kb,J.ab,false);
   /* 몸통: 옆모습이면 얇게, 어깨가 벌어진(정면) 자세면 넓게 */
   const sw=Math.hypot(J.sf[0]-J.sb[0],J.sf[1]-J.sb[1]),tw=Math.max(6.6,sw/2+2.2),top=[(J.sf[0]+J.sb[0])/2,(J.sf[1]+J.sb[1])/2-1];
-  s+=cap(top,J.hp,tw,6.2,C.jf);
-  s+=dot(J.hp,6.4,C.pf);
+  s+=G(()=>cap(top,J.hp,tw+.6,6.4,C.jf)+dot(J.hp,6.9,C.pf));
   /* 벨트 */
   const su=unit(top,J.hp),nx=[-su[1],su[0]],bp=along(J.hp,su,-3.4);
   s+=`<line x1="${f1(bp[0]-nx[0]*6.2)}" y1="${f1(bp[1]-nx[1]*6.2)}" x2="${f1(bp[0]+nx[0]*6.2)}" y2="${f1(bp[1]+nx[1]*6.2)}" style="stroke:${C.sk}" stroke-width="2.2" stroke-linecap="round"/>`;
@@ -2655,24 +2657,23 @@ function drawFigure(svg,pose,opt){
   s+=leg(J.hp,J.kf,J.af,true);
   /* 목·머리 */
   const hd=J.hd;
-  s+=cap(J.nk,[hd[0],hd[1]+4],3.1,3,C.sf);
-  s+=`<g transform="translate(${f1(hd[0])} ${f1(hd[1])}) scale(1.18) translate(${f1(-hd[0])} ${f1(-hd[1])})">`;
+  s+=G(()=>cap(J.nk,[hd[0],hd[1]+4],3.4,3.3,C.sf));
+  s+=`<g transform="translate(${f1(hd[0])} ${f1(hd[1])}) scale(1.32) translate(${f1(-hd[0])} ${f1(-hd[1])})">`;
   s+=`<path d="M${f1(hd[0]-6.6)} ${f1(hd[1]-3)}L${f1(hd[0]-12.2)} ${f1(hd[1]-.5)}L${f1(hd[0]-8)} ${f1(hd[1]+1.6)}L${f1(hd[0]-11)} ${f1(hd[1]+4.4)}L${f1(hd[0]-5.4)} ${f1(hd[1]+4.2)}Z" style="fill:#2b1d16;stroke:${C.ol}" stroke-width="1" stroke-linejoin="round"/>`;
-  s+=`<ellipse cx="${f1(hd[0])}" cy="${f1(hd[1])}" rx="7" ry="8.4" style="fill:${C.sf};stroke:${C.ol}" stroke-width="1.25"/>`;
+  s+=`<ellipse cx="${f1(hd[0])}" cy="${f1(hd[1])}" rx="7" ry="8.4" style="fill:${C.sf};stroke:${C.ol}" stroke-width="1.5"/>`;
   s+=`<path d="M${f1(hd[0]+6.4)} ${f1(hd[1]-1)}q2.4 2.6 .2 4.6q-.9 .4-1.8 .1z" style="fill:${C.sf};stroke:${C.ol}" stroke-width=".7"/>`;   /* 코 */
   s+=`<ellipse cx="${f1(hd[0]+3.1)}" cy="${f1(hd[1]-.4)}" rx="1.9" ry="2.6" style="fill:#fff;stroke:${C.ol}" stroke-width=".7"/><ellipse cx="${f1(hd[0]+3.6)}" cy="${f1(hd[1]-.2)}" rx="1.25" ry="1.9" style="fill:#2b55b8"/><ellipse cx="${f1(hd[0]+3.7)}" cy="${f1(hd[1]-.1)}" rx=".65" ry="1.1" style="fill:#0d1530"/><circle cx="${f1(hd[0]+4)}" cy="${f1(hd[1]-1.2)}" r=".5" style="fill:#fff"/><path d="M${f1(hd[0]+.9)} ${f1(hd[1]-3.7)}L${f1(hd[0]+5.6)} ${f1(hd[1]-4.3)}" style="stroke:#2b1d16" stroke-width="1" stroke-linecap="round"/><circle cx="${f1(hd[0]+1.6)}" cy="${f1(hd[1]+3.2)}" r="1.5" style="fill:#ff8f8f;opacity:.45"/><path d="M${f1(hd[0]+3)} ${f1(hd[1]+5)}q1.6 .9 3 0" style="fill:none;stroke:#7a3b2e" stroke-width=".8" stroke-linecap="round"/>`;                                                       /* 눈 */
   s+=`<ellipse cx="${f1(hd[0]-2.4)}" cy="${f1(hd[1]+.8)}" rx="1.5" ry="2.1" style="fill:${C.sb}"/>`;                                            /* 귀 */
   if(opt.mode==="BATTING"){   /* 헬멧 */
-    s+=`<path d="M${f1(hd[0]-7.4)} ${f1(hd[1]+2)}Q${f1(hd[0]-8)} ${f1(hd[1]-10.5)} ${f1(hd[0]+1)} ${f1(hd[1]-10)}Q${f1(hd[0]+8)} ${f1(hd[1]-9)} ${f1(hd[0]+7.6)} ${f1(hd[1]-3.2)}L${f1(hd[0]+11.4)} ${f1(hd[1]-2.2)}L${f1(hd[0]+7.6)} ${f1(hd[1]-.8)}L${f1(hd[0]+1)} ${f1(hd[1]-.6)}L${f1(hd[0]-.6)} ${f1(hd[1]+3.4)}L${f1(hd[0]-5)} ${f1(hd[1]+3.4)}Z" style="fill:${C.cap};stroke:${C.ol}" stroke-width="1.25" stroke-linejoin="round"/>`;
+    s+=`<path d="M${f1(hd[0]-7.4)} ${f1(hd[1]+2)}Q${f1(hd[0]-8)} ${f1(hd[1]-10.5)} ${f1(hd[0]+1)} ${f1(hd[1]-10)}Q${f1(hd[0]+8)} ${f1(hd[1]-9)} ${f1(hd[0]+7.6)} ${f1(hd[1]-3.2)}L${f1(hd[0]+11.4)} ${f1(hd[1]-2.2)}L${f1(hd[0]+7.6)} ${f1(hd[1]-.8)}L${f1(hd[0]+1)} ${f1(hd[1]-.6)}L${f1(hd[0]-.6)} ${f1(hd[1]+3.4)}L${f1(hd[0]-5)} ${f1(hd[1]+3.4)}Z" style="fill:${C.cap};stroke:${C.ol}" stroke-width="1.5" stroke-linejoin="round"/>`;
   }else{   /* 모자 */
-    s+=`<path d="M${f1(hd[0]-7.3)} ${f1(hd[1]-.4)}Q${f1(hd[0]-7.6)} ${f1(hd[1]-10.4)} ${f1(hd[0]+.6)} ${f1(hd[1]-9.8)}Q${f1(hd[0]+7.6)} ${f1(hd[1]-9)} ${f1(hd[0]+7.4)} ${f1(hd[1]-3)}L${f1(hd[0]+13)} ${f1(hd[1]-2.2)}Q${f1(hd[0]+13.4)} ${f1(hd[1]-.8)} ${f1(hd[0]+11.6)} ${f1(hd[1]-.8)}L${f1(hd[0]+4)} ${f1(hd[1]-1.6)}Z" style="fill:${C.cap};stroke:${C.ol}" stroke-width="1.25" stroke-linejoin="round"/>`}
+    s+=`<path d="M${f1(hd[0]-7.3)} ${f1(hd[1]-.4)}Q${f1(hd[0]-7.6)} ${f1(hd[1]-10.4)} ${f1(hd[0]+.6)} ${f1(hd[1]-9.8)}Q${f1(hd[0]+7.6)} ${f1(hd[1]-9)} ${f1(hd[0]+7.4)} ${f1(hd[1]-3)}L${f1(hd[0]+13)} ${f1(hd[1]-2.2)}Q${f1(hd[0]+13.4)} ${f1(hd[1]-.8)} ${f1(hd[0]+11.6)} ${f1(hd[1]-.8)}L${f1(hd[0]+4)} ${f1(hd[1]-1.6)}Z" style="fill:${C.cap};stroke:${C.ol}" stroke-width="1.5" stroke-linejoin="round"/>`}
   s+=`</g>`;
   /* 앞쪽 팔 */
   s+=arm(J.sf,J.ef,J.wf,true);
-  s+=dot(J.sf,4,C.jf);
   if(opt.hand){   /* 수건: 손목에서 팔 방향으로 늘어진 천 */
     const u=unit(J.ef,J.wf),n=[-u[1],u[0]],e=along(J.wf,u,15),w0=along(J.wf,u,3);
-    s+=`<path d="M${f1(w0[0]+n[0]*1.8)} ${f1(w0[1]+n[1]*1.8)}L${f1(e[0]+n[0]*4.4)} ${f1(e[1]+n[1]*4.4+1.5)}L${f1(e[0]-n[0]*4.4)} ${f1(e[1]-n[1]*4.4+1.5)}L${f1(w0[0]-n[0]*1.8)} ${f1(w0[1]-n[1]*1.8)}Z" style="fill:#fff;stroke:${C.ol}" stroke-width="1.25" stroke-linejoin="round"/><line x1="${f1(e[0]+n[0]*3)}" y1="${f1(e[1]+n[1]*3+1)}" x2="${f1(e[0]-n[0]*3)}" y2="${f1(e[1]-n[1]*3+1)}" style="stroke:var(--accent)" stroke-width="1.6" stroke-linecap="round"/>`;
+    s+=`<path d="M${f1(w0[0]+n[0]*1.8)} ${f1(w0[1]+n[1]*1.8)}L${f1(e[0]+n[0]*4.4)} ${f1(e[1]+n[1]*4.4+1.5)}L${f1(e[0]-n[0]*4.4)} ${f1(e[1]-n[1]*4.4+1.5)}L${f1(w0[0]-n[0]*1.8)} ${f1(w0[1]-n[1]*1.8)}Z" style="fill:#fff;stroke:${C.ol}" stroke-width="1.5" stroke-linejoin="round"/><line x1="${f1(e[0]+n[0]*3)}" y1="${f1(e[1]+n[1]*3+1)}" x2="${f1(e[0]-n[0]*3)}" y2="${f1(e[1]-n[1]*3+1)}" style="stroke:var(--accent)" stroke-width="1.6" stroke-linecap="round"/>`;
   }else if(opt.ball){   /* 공 */
     const u=unit(J.ef,J.wf),b=along(J.wf,u,3.6);
     s+=`<circle cx="${f1(b[0])}" cy="${f1(b[1])}" r="3.1" style="fill:#fbfbfb;stroke:${C.ol}" stroke-width=".7"/><path d="M${f1(b[0]-1.8)} ${f1(b[1]-1.8)}q1.6 1.8 0 3.6M${f1(b[0]+1.8)} ${f1(b[1]-1.8)}q-1.6 1.8 0 3.6" style="fill:none;stroke:#c9353f" stroke-width=".6"/>`}
