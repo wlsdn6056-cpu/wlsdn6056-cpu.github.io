@@ -1,5 +1,5 @@
 /* PlayBall AI 오프라인 지원: 앱 화면·AI 모델·라이브러리를 처음 한 번 저장해 두고, 이후엔 인터넷 없이도 분석 */
-const VERSION = "playball-v1.0.1";
+const VERSION = "playball-v1.0.2";
 const CORE = [
   "./", "index.html", "manifest.json", "privacy.html",
   "lib/tf-core.min.js", "lib/tf-converter.min.js", "lib/tf-backend-webgl.min.js", "lib/jspdf.umd.min.js",
@@ -24,7 +24,7 @@ self.addEventListener("fetch", e => {
   }
   /* 모델·라이브러리·글꼴은 저장본 우선 */
   e.respondWith(caches.match(req).then(hit => hit || fetch(req).then(r => {
-    if (r.ok || r.type === "opaque") { const cp = r.clone(); caches.open(VERSION).then(c => c.put(req, cp)); }
+    if (r.status === 200 || r.type === "opaque") { const cp = r.clone(); caches.open(VERSION).then(c => c.put(req, cp)); }
     return r;
   })));
 });

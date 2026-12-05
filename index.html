@@ -610,7 +610,6 @@ body{padding-bottom:calc(92px + env(safe-area-inset-bottom,0px))}
 <script src="lib/tf-core.min.js"></script>
 <script src="lib/tf-converter.min.js"></script>
 <script src="lib/tf-backend-webgl.min.js"></script>
-<script src="lib/jspdf.umd.min.js"></script>
 
 <script id="core">
 /* ===== 분석 엔진 (PC 버전 v5와 같은 규칙, 시간(초) 기준) ===== */
@@ -859,7 +858,7 @@ async function loadModel(){
     for(const S of[256,320]){const z=tf.zeros([1,S,S,3],"int32");const o=model.execute(z);o.dataSync();o.dispose();z.dispose()}
     setStatus("AI 준비됨","ok");
   }catch(e){console.error(e);setStatus("AI 불러오기 실패","err");
-    $("homeErr").hidden=false;$("homeErr").textContent="AI 모델을 불러오지 못했어요. 인터넷 연결을 확인하고 페이지를 새로고침해 주세요.";}
+    $("homeErr").hidden=false;$("homeErr").textContent="AI 모델을 불러오지 못했어요. Chrome이나 Safari 브라우저에서 열어 주세요. (카카오톡·인스타그램 같은 앱 안 브라우저에서는 AI가 안 켜질 수 있어요.) 그래도 안 되면 인터넷 연결을 확인하고 새로고침해 주세요.";}
 }
 const modelP=window.tf?loadModel():(setStatus("AI 불러오기 실패","err"),Promise.resolve());
 modelP.finally(()=>window.hideSplash&&window.hideSplash());
@@ -1117,6 +1116,8 @@ $("again").addEventListener("click",async()=>{show("pick");$("pickT").value=Math
 
 /* --- 3. 전체 분석 --- */
 let wakeLock=null;
+/* 분석 중 탭을 갔다 오면 화면 켜짐이 풀리므로 돌아왔을 때 다시 요청 */
+document.addEventListener("visibilitychange",async()=>{if(document.visibilityState==="visible"&&wakeLock&&wakeLock.released){try{wakeLock=await navigator.wakeLock.request("screen")}catch{}}});
 $("startScan").addEventListener("click",()=>scan());
 $("cancelScan").addEventListener("click",()=>{state.cancel=true});
 async function scan(){
@@ -1201,7 +1202,7 @@ async function scan(){
     }
     an.flush();try{vid.pause();vid.playbackRate=1}catch{}
   }
-  try{await wakeLock?.release()}catch{}
+  try{await wakeLock?.release()}catch{}wakeLock=null;
   state.tm.scan=performance.now();state.tm.seek=PERF.seek;state.tm.ai=PERF.ai;
   if(state.mode==="BATTING"&&an.swings.length&&!state.cancel)await makePhases(an);
   if(state.mode==="PITCHING"&&+state.dist>0&&an.swings.length&&!state.cancel)await estimateSpeeds(an);
@@ -1248,13 +1249,13 @@ function renderResult(complete){
   $("rSub").textContent=(S.n&&!S.scoredN)?(state.mode==="BATTING"?"이 촬영 각도에서는 판정 지표(몸통 좌우 기울기)를 잴 수 없어요. 앞(투수 쪽)이나 뒤에서 찍어주세요.":"이 촬영 각도에서는 판정 지표를 잴 수 없어요."):(Q.grade==="낮음"&&S.n)?"측정 신뢰도가 낮아 판정을 보류했어요. 아래 수치는 참고만 하세요.":S.n<CFG.minSwings?(S.n?`동작이 ${S.n}회라 판정은 참고용이에요 (최소 ${CFG.minSwings}회 권장)`:"선수 동작을 찾지 못했어요. 선수를 다시 선택하거나 분석 종류를 확인해 보세요."):
     `${state.player} · ${state.mode==="BATTING"?"타격":"투구·송구"} · ${complete?"전체 분석":"일부 구간만 분석"}`;
   renderQuality(Q);
-  {const n=an.practice||0,el2=$("rTrend");
-   if(state.mode==="BATTING"&&an.requireBall&&n)el2.textContent+=` 공 소리가 없는 연습 스윙 ${n}회는 분석에서 뺐어요.`;
-   if(state.mode==="BATTING"&&state.ballOnly&&!state.O)el2.textContent+=" 영상 소리를 읽지 못해 연습 스윙도 포함됐을 수 있어요.";
-   if(state.mode==="PITCHING"&&an.catchN)el2.textContent+=` 손을 든 순간 글러브 소리가 난 공 받기 동작 ${an.catchN}번은 투구가 아니라서 뺐어요.`;
-   if(state.mode==="PITCHING"&&an.nonThrow)el2.textContent+=` 던지는 팔 동작이 없는 공 받기·준비 동작 ${an.nonThrow}번은 투구가 아니라서 뺐어요.`;
-   if(state.mode==="PITCHING"&&an.swings.some(s=>s.snap&&s.snap.elbowH==null))if(an.swings.some(s=>s.smallArm))el2.textContent+=" 팔 동작을 또렷하게 못 본 동작(선수가 작게 찍혔거나 공 놓는 순간 팔이 흐려짐)은 '측정 부족'으로 남겼어요. 삼각대에 두고 선수를 크게, 밝은 곳에서 찍으면 더 정확해요.";
-   if(state.mode==="PITCHING"&&an.swings.some(s=>s.snap&&s.snap.elbowH==null&&!s.smallArm))el2.textContent+=an.swings.some(s=>s.badPose&&!s.smallArm)?" '측정 부족' 동작은 공 놓는 순간 AI가 관절을 제대로 찾지 못해(빠른 동작·뒷모습 등) 판정하지 않았어요.":" '측정 부족' 동작은 던지는 팔이 가려져 팔꿈치를 재지 못해 판정하지 않았어요.";}
+  let NT="";{const n=an.practice||0;
+   if(state.mode==="BATTING"&&an.requireBall&&n)NT+=` 공 소리가 없는 연습 스윙 ${n}회는 분석에서 뺐어요.`;
+   if(state.mode==="BATTING"&&state.ballOnly&&!state.O)NT+=" 영상 소리를 읽지 못해 연습 스윙도 포함됐을 수 있어요.";
+   if(state.mode==="PITCHING"&&an.catchN)NT+=` 손을 든 순간 글러브 소리가 난 공 받기 동작 ${an.catchN}번은 투구가 아니라서 뺐어요.`;
+   if(state.mode==="PITCHING"&&an.nonThrow)NT+=` 던지는 팔 동작이 없는 공 받기·준비 동작 ${an.nonThrow}번은 투구가 아니라서 뺐어요.`;
+   if(state.mode==="PITCHING"&&an.swings.some(s=>s.snap&&s.snap.elbowH==null))if(an.swings.some(s=>s.smallArm))NT+=" 팔 동작을 또렷하게 못 본 동작(선수가 작게 찍혔거나 공 놓는 순간 팔이 흐려짐)은 '측정 부족'으로 남겼어요. 삼각대에 두고 선수를 크게, 밝은 곳에서 찍으면 더 정확해요.";
+   if(state.mode==="PITCHING"&&an.swings.some(s=>s.snap&&s.snap.elbowH==null&&!s.smallArm))NT+=an.swings.some(s=>s.badPose&&!s.smallArm)?" '측정 부족' 동작은 공 놓는 순간 AI가 관절을 제대로 찾지 못해(빠른 동작·뒷모습 등) 판정하지 않았어요.":" '측정 부족' 동작은 던지는 팔이 가려져 팔꿈치를 재지 못해 판정하지 않았어요.";}
   const ap=$("addPitches");ap.hidden=!(state.mode==="PITCHING"&&S.n>0);
   ap.textContent=`이 영상의 투구 ${S.n}개를 투구 기록에 추가`;ap.onclick=()=>openLog(S.n);
   $("rN").textContent=S.n;$("rF").textContent=S.flaggedN;$("rS").textContent=S.avg==null?"-":Math.round(S.avg)+"%";
@@ -1263,6 +1264,7 @@ function renderResult(complete){
   if(prevS&&S.avg!=null){const d=S.avg-prevS.avg,tr=d<-2?"개선":(d>2?"악화":"유지");
     $("rTrend").textContent=`지난 기록(${fmtDate(prevS.ts)}) 대비 부하 지수 ${d>=0?"+":""}${Math.round(d)}%p · ${tr}`}
   else $("rTrend").textContent=S.n?"첫 기록이에요. 다음 분석부터 변화를 비교해 드려요.":"";
+  {const el=$("rTrend");el.textContent=(el.textContent+" "+NT).trim()}   /* 제외·측정 부족 안내를 지난 기록 비교 뒤에 붙인다 */
 
   const tl=$("rTl");tl.innerHTML="";$("rDur").textContent=fmt(dur);
   an.swings.forEach(s=>{const b=document.createElement("button");const[lv,k]=swingLevel(s);
@@ -1462,6 +1464,7 @@ function setHint(msg,cls){const h=$("shareHint");if(!h.dataset.def)h.dataset.def
   if(msg==null){h.className="hint";h.innerHTML=h.dataset.def;return}h.className="hint "+(cls||"");h.textContent=msg}
 const ymd=()=>{const d=new Date();return`${d.getFullYear()}${String(d.getMonth()+1).padStart(2,"0")}${String(d.getDate()).padStart(2,"0")}`};
 let dl=null;(async()=>{try{dl=await window.claude?.use?.("downloads")}catch{dl=null}})();
+let pdfP=null;const loadPdfLib=()=>window.jspdf?Promise.resolve():(pdfP=pdfP||new Promise((ok,no)=>{const e=document.createElement("script");e.src="lib/jspdf.umd.min.js";e.onload=ok;e.onerror=()=>{pdfP=null;no(new Error("pdf lib"))};document.head.appendChild(e)}));
 async function buildPdf(){
   const{jsPDF}=window.jspdf;const pdf=new jsPDF({unit:"mm",format:"a4",compress:true});
   const pages=[state.reportCanvas,...swingPages(),guidePage(state.S)];
@@ -1470,7 +1473,7 @@ async function buildPdf(){
 }
 async function doSave(kind,btn){
   if(!dl){setHint("파일을 저장하지 못했어요. '카톡용 요약 글 복사'를 써주세요.","bad");return}
-  if(kind==="pdf"&&!window.jspdf){setHint("PDF 도구를 불러오지 못했어요. 페이지를 새로고침해 주세요.","bad");return}
+  if(kind==="pdf"){try{await loadPdfLib()}catch{}if(!window.jspdf){setHint("PDF 도구를 불러오지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.","bad");return}}
   const old=btn.textContent;btn.disabled=true;btn.textContent="만드는 중…";
   if(state.thumbJob)try{await state.thumbJob}catch{}
   try{
@@ -1697,26 +1700,6 @@ function findOnset(O,t0,t1,minRatio=5){
   return null;
 }
 /* 분석은 초당 15장이라 릴리스 시점이 거칠다 → 해당 구간을 초당 60장으로 다시 보며 던지는 손목 속도가 가장 빠른 순간을 찾는다 */
-async function refineRelease(s){
-  const box=s.peakBox;if(!box)return null;
-  const vw=vid.videoWidth,vh=vid.videoHeight,c=center(box),h=box[3]-box[1],size=clamp(h*2.4,96,Math.min(vw,vh)*1.2),wr=SIDE[state.hand].wr,pts=[];
-  for(let t=Math.max(0,s.peakT-.3);t<=Math.min(vid.duration,s.peakT+.15);t+=1/60){
-    if(state.cancel)return null;
-    await seekTo(t);
-    const ps=await detectCrop(c[0],c[1],size);let p=null,bd=size*.35;
-    for(const q of ps){const d=Math.hypot(center(q.box)[0]-c[0],center(q.box)[1]-c[1]);if(d<bd){bd=d;p=q}}
-    if(p&&p.kp[wr][2]>.2)pts.push([t,p.kp[wr][0],p.kp[wr][1],p.box[3]-p.box[1]]);
-  }
-  let best=-1,bt=null;
-  for(let i=1;i<pts.length-1;i++){const a=pts[i-1],b=pts[i+1],dt=b[0]-a[0];if(dt<=0||dt>.12)continue;
-    const v=Math.hypot(b[1]-a[1],b[2]-a[2])/pts[i][3]/dt;if(v>best){best=v;bt=pts[i][0]}}
-  return bt;
-}
-/* ===== 구속: 포구음을 기준으로 거슬러 올라가 '공을 놓은 순간'을 찾는다 =====
-   카메라를 향해 던지면 공을 놓는 팔은 화면 안쪽으로 움직여 2D 속도가 작다. 대신 던지는 손이 어깨 위로 올라가
-   가장 높이 머무는 구간(그 직후 공이 손을 떠남)이 뚜렷하다. 손이 어깨 위로 올라갔다가 크게 떨어지지 않으면
-   (공을 받는 동작 등) 투구가 아니다. 실제 영상 19개 소리(투구 10·받기 9)를 모두 정확히 구분한 기준. */
-/* 영상 파일의 실제 프레임 표시 시각 목록 (stts·ctts·편집 목록). 화면을 넘길 때 이 시각의 프레임을 정확히 짚는다 */
 async function videoFrameTimes(file){
   let pos=0,moov=null;const n=file.size;
   while(pos+8<=n){const h=await readBytes(file,pos,16),dv0=new DataView(h.buffer);let sz=dv0.getUint32(0);const type=String.fromCharCode(...h.slice(4,8));
@@ -2758,7 +2741,7 @@ const DRILLS=[
     why:"보폭이 너무 짧으면 하체를 못 쓰고, 너무 길면 상체가 늦게 따라와요. 키의 80~90% 지점에 표시해 두면 매번 같은 자리에 딛는 감각이 생겨요.",
     need:"테이프, 줄자",
     steps:["투구판(출발선)에서 키의 80~90% 거리를 재서 테이프를 붙여요. (키 140cm면 약 115~125cm)","그 테이프 위에 앞발 앞꿈치가 오게 내딛어요.","착지한 뒤 2초 동안 균형을 확인해요.","10번 연속 같은 자리에 딛는지 봐요."],
-    keys:[{p:"set",at:0},{p:"lift",at:0.2},{p:"brk",at:0.38},{p:"cock",at:0.52},{p:"cock",at:0.88},{p:"set",at:1}],ball:true,mark:tapeMark,
+    keys:[{p:"set",at:0},{p:"lift",at:0.2},{p:"brk",at:0.38},{p:"cock",at:0.52},{p:"cock",at:0.88},{p:"set",at:1}],ball:true,
     mark:`<line x1="70" y1="135" x2="70" y2="145" style="stroke:var(--accent)" stroke-width="2.5"/><text x="70" y="131" font-size="6" text-anchor="middle" style="fill:var(--accent)">테이프</text>`,
     check:"10번 중 8번 이상 테이프 위에 딛으면 성공이에요."},
 {id:"shadow",key:"tilt",mode:"PITCHING",name:"섀도 피칭",sub:"몸통 균형 잡고 던지기",reps:"10회 × 2세트",secs:3,
