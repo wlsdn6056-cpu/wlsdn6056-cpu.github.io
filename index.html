@@ -330,6 +330,10 @@ body{padding-bottom:calc(92px + env(safe-area-inset-bottom,0px))}
 .onb-act{display:flex;flex-direction:column;gap:10px;min-height:48px}
 .focus .drillbtns{display:flex;flex-direction:column;gap:8px;margin-top:4px}
 .focus .drillbtns .btn{padding:11px 14px;font-size:.92rem}
+.cmp-row{display:flex;flex-direction:column;gap:6px;padding:2px 0 8px}.cmp-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:.92rem}.cmp-head span{font-size:.84rem;font-weight:600;white-space:nowrap}.cmp-sub{font-size:.76rem;margin-top:-4px}
+.cmp-track{position:relative;height:14px;border-radius:7px;background:var(--line);margin:8px 7px 4px}.cmp-band{position:absolute;top:0;bottom:0;background:rgba(30,138,85,.32);border:1.5px solid rgba(30,138,85,.75);border-radius:7px;box-sizing:border-box}.cmp-pro{position:absolute;top:-6px;height:3px;border-radius:2px;background:var(--accent)}
+.cmp-d{position:absolute;top:50%;width:6px;height:6px;border-radius:50%;background:var(--ink);opacity:.38;transform:translate(-50%,-50%)}.cmp-m{position:absolute;top:50%;width:18px;height:18px;border-radius:50%;background:var(--surface);border:4px solid var(--ink);transform:translate(-50%,-50%);box-sizing:border-box;box-shadow:0 1px 4px rgba(0,0,0,.25)}
+.cmp-scale{display:flex;justify-content:space-between;font-size:.72rem;color:var(--muted)}
 @media (max-width:380px){ .steps{grid-template-columns:1fr} .stats .v{font-size:1.05rem} }
 @media (prefers-reduced-motion:reduce){ *{transition:none!important} }
 </style>
@@ -446,6 +450,13 @@ body{padding-bottom:calc(92px + env(safe-area-inset-bottom,0px))}
     <div class="card">
       <h3>핵심 지표 <span class="muted" style="font-weight:400">(동작별 중앙값)</span></h3>
       <div style="overflow-x:auto"><table id="rTable"></table></div>
+    </div>
+
+    <div class="card" id="cmpCard" hidden>
+      <h3>권장 범위와 비교</h3>
+      <p class="muted" style="margin:-6px 0 0;font-size:.82rem">초록 띠가 권장 범위, 큰 동그라미가 내 중앙값, 작은 점이 각 동작이에요.</p>
+      <div id="cmpList"></div>
+      <p class="muted" id="cmpPro" hidden style="font-size:.76rem;margin:0"><span style="display:inline-block;width:18px;height:3px;border-radius:2px;background:var(--accent);vertical-align:middle;margin-right:6px"></span>빨간 선은 프로 투수 연구의 보폭 평균(키의 약 78~86%)이에요. 몸이 자라는 중인 아이가 같은 값을 억지로 맞출 필요는 없어요.</p>
     </div>
 
     <div class="card">
@@ -1294,6 +1305,7 @@ function renderResult(complete){
       const bt=d.querySelector(".phbtn");bt.onclick=()=>{const o=d.classList.toggle("open");bt.textContent=o?"단계별 사진 접기 ▴":"단계별 사진 보기 ▾"}}
     g.appendChild(d)});
 
+  try{renderCompare(an,S)}catch(e){console.error(e)}
   state.C=coaching(S,an,state.mode,sessions(state.pid));renderCoach(state.C);
 
   state.S=S;state.complete=complete;state.reportCanvas=makeReport(S,complete);
@@ -2760,6 +2772,43 @@ const DRILLS=[
     keys:[{p:"te0",at:0},{p:"te0",at:.06},{p:"te1",at:.2},{p:"tm",at:.33},{p:"te2",at:.4},{p:"te3",at:.54},{p:"te3",at:.78},{p:"te0w",at:1}],mark:teeMark,over:teeBat,trail:true,guide:gEye,
     check:"공을 친 뒤에도 머리가 앞을 보고 있으면 성공이에요."}
 ];
+
+/* ===== 권장 범위와 비교 (결과 화면) ===== */
+const CMP={
+  PITCHING:[
+    {l:"팔꿈치 높이",sub:"공 놓을 때 · 어깨 대비 (높을수록 좋아요)",get:s=>s.snap&&s.snap.elbowH!=null?s.snap.elbowH*100:null,min:-60,max:30,lo:-5,hi:30,fmt:v=>(v>=0?"+":"")+Math.round(v)+"%"},
+    {l:"몸통 기울기",sub:"릴리스 때 좌우 (작을수록 안정)",get:s=>s.snap&&s.snap.tilt!=null?s.snap.tilt:null,min:0,max:60,lo:0,hi:30,fmt:v=>Math.round(v)+"°"},
+    {l:"앞무릎 각도",sub:"앞다리로 버티기 (클수록 곧게 버텨요)",get:s=>s.snap&&s.snap.knee!=null?s.snap.knee:null,min:60,max:180,lo:125,hi:180,fmt:v=>Math.round(v)+"°"},
+    {l:"보폭",sub:"키 대비",get:s=>s.ext&&s.ext.stride_max!=null?s.ext.stride_max:null,min:30,max:150,lo:70,hi:110,pro:[78,86],fmt:v=>Math.round(v)+"%"}],
+  BATTING:[
+    {l:"몸통 기울기",sub:"콘택트 때 좌우 (작을수록 안정)",get:s=>s.snap&&s.snap.tilt!=null?s.snap.tilt:null,min:0,max:50,lo:0,hi:12,fmt:v=>Math.round(v)+"°"},
+    {l:"머리 고정",sub:"준비 → 콘택트 머리 이동 (작을수록 좋아요)",get:s=>s.snap&&s.snap.headMove!=null?s.snap.headMove*100:null,min:0,max:100,lo:0,hi:25,fmt:v=>Math.round(v)+"%"}]
+};
+function renderCompare(an,S){
+  const box=$("cmpList"),card=$("cmpCard");if(!box||!card)return;
+  box.innerHTML="";
+  const sw=an.swings.filter(s=>state.mode!=="PITCHING"||swingLevel(s)[0]!=="측정 부족");
+  let shown=0;
+  for(const m of CMP[state.mode]||[]){
+    const vals=sw.map(m.get).filter(v=>v!=null&&!Number.isNaN(v));
+    if(!vals.length)continue;shown++;
+    const med=median(vals),pos=v=>Math.max(0,Math.min(100,(v-m.min)/(m.max-m.min)*100));
+    const inside=med>=m.lo&&med<=m.hi,col=inside?"good":(Math.abs(med-(med<m.lo?m.lo:m.hi))/(m.max-m.min)<.12?"watch":"alert");
+    const side=med<m.lo?"낮아요":"높아요";
+    const nIn=vals.filter(v=>v>=m.lo&&v<=m.hi).length;
+    const row=el("div","cmp-row");
+    row.innerHTML=`<div class="cmp-head"><b>${m.l}</b><span class="num" style="color:var(--${col})">${m.fmt(med)} · ${inside?"권장 범위 안":"범위보다 "+side}</span></div>
+      <div class="muted cmp-sub">${m.sub}</div>
+      <div class="cmp-track" role="img" aria-label="${m.l} ${m.fmt(med)}, 권장 범위 ${m.fmt(m.lo)}에서 ${m.fmt(m.hi)}">
+        <div class="cmp-band" style="left:${pos(m.lo)}%;width:${pos(m.hi)-pos(m.lo)}%"></div>
+        ${m.pro?`<div class="cmp-pro" style="left:${pos(m.pro[0])}%;width:${pos(m.pro[1])-pos(m.pro[0])}%"></div>`:""}
+        ${vals.map(v=>`<i class="cmp-d" style="left:${pos(v)}%"></i>`).join("")}
+        <i class="cmp-m" style="left:${pos(med)}%;border-color:var(--${col})"></i>
+      </div>
+      <div class="cmp-scale num"><span>${m.fmt(m.min)}</span><span>${nIn} / ${vals.length}개 동작이 범위 안</span><span>${m.fmt(m.max)}</span></div>`;
+    box.appendChild(row)}
+  card.hidden=!shown;
+  const pr=(CMP[state.mode]||[]).some(m=>m.pro);$("cmpPro").hidden=!pr||!shown}
 
 /* ===== 훈련 드릴 화면 ===== */
 const drillsFor=(k,mode)=>DRILLS.filter(d=>d.mode===mode&&d.key===k);
