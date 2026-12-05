@@ -541,6 +541,28 @@ details.adv .switch{border-top:1px solid var(--line);padding-top:12px;margin-top
 .rtabs button[aria-selected=true]{background:var(--surface);color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.12)}
 #v-result[data-rtab="sum"] [data-rt="det"],#v-result[data-rtab="sum"] [data-rt="clips"],#v-result[data-rtab="det"] [data-rt="sum"],#v-result[data-rtab="det"] [data-rt="clips"],#v-result[data-rtab="clips"] [data-rt="sum"],#v-result[data-rtab="clips"] [data-rt="det"]{display:none}
 .sw .row{flex-wrap:wrap;gap:4px 6px}.sw .row b{white-space:nowrap;font-size:.92rem}
+.armseg{display:grid;grid-template-columns:repeat(3,1fr);background:var(--sunk);border-radius:14px;padding:4px;gap:4px}
+.armseg.two{grid-template-columns:repeat(2,1fr)}
+.armseg button{font:inherit;font-weight:600;font-size:.9rem;border:0;border-radius:10px;padding:11px 4px;background:transparent;color:var(--muted);cursor:pointer}
+.armseg button[aria-pressed=true]{background:var(--surface);color:var(--ink);box-shadow:0 2px 8px rgba(15,23,42,.1)}
+#armSeg button[data-v="0"][aria-pressed=true]{color:var(--good)}#armSeg button[data-v="1"][aria-pressed=true]{color:var(--watch)}#armSeg button[data-v="2"][aria-pressed=true]{color:var(--alert)}
+.armwhere{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.armwhere button{font:inherit;font-size:.84rem;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:6px 12px;cursor:pointer}
+.armwhere button[aria-pressed=true]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);font-weight:700}
+.armweek{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;gap:4px}
+.armweek .aw{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:.72rem;color:var(--muted)}
+.armweek .aw i{width:18px;height:18px;border-radius:50%;display:block}
+.rtitem{display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px solid var(--line);cursor:pointer}
+.rtitem:first-child{border-top:0}
+.rtitem input{width:22px;height:22px;accent-color:var(--good);flex:none}
+.rtitem span{display:flex;flex-direction:column;min-width:0;flex:1}
+.rtitem em{font-style:normal;font-size:.8rem;color:var(--muted)}
+.rtitem input:checked+span b{text-decoration:line-through;color:var(--muted)}
+.rtbtn{font:inherit;font-size:.82rem;font-weight:700;border:1px solid var(--line);background:var(--sunk);color:var(--ink);border-radius:999px;padding:6px 10px;cursor:pointer;flex:none;min-width:62px}
+.armhome{width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer}
+.armhome .adot{width:14px;height:14px;border-radius:50%;flex:none}
+.cb{display:grid;grid-template-columns:7.5rem 1fr 2rem;gap:10px;align-items:center;font-size:.85rem}
+.cbt{height:10px;border-radius:999px;background:var(--sunk);overflow:hidden}.cbt i{display:block;height:100%;border-radius:999px}
 </style>
 
 <div class="wrap">
@@ -560,6 +582,7 @@ details.adv .switch{border-top:1px solid var(--line);padding-top:12px;margin-top
       <p class="muted">사진첩의 타격·투구 영상을 고르면 이 폰 안에서 자세를 분석해요. 영상은 어디에도 올라가지 않아요.</p>
     </div>
     <div class="card homesum" id="homeSum" hidden></div>
+    <button type="button" class="card homesum armhome" id="armHome" hidden></button>
     <form class="card" id="setup" onsubmit="return false">
       <div class="prow" hidden><b id="homePlayer">-</b><button type="button" class="btn" id="changePlayer">선수 변경</button></div>
       <label class="field" hidden><span>선수 이름</span><input type="text" id="player" autocomplete="off"></label>
@@ -674,6 +697,12 @@ details.adv .switch{border-top:1px solid var(--line);padding-top:12px;margin-top
       <div class="swings" id="rSwings"></div>
     </div>
 
+    <div class="card" id="consCard" data-rt="sum" hidden>
+      <div class="verdict"><div class="lamp ring" id="consRing" data-v="-"></div><div><div class="lv" id="consLv"></div><div class="muted" id="consSub"></div></div></div>
+      <div id="consBars" style="display:flex;flex-direction:column;gap:8px"></div>
+      <p class="disc">동작이 3개 이상일 때만 계산해요. 점수가 높을수록 매번 비슷한 자세로 움직였다는 뜻이에요. 영상 각도와 화질의 영향도 받아요.</p>
+    </div>
+
     <div class="card" data-rt="sum">
       <h3>코칭 포인트</h3>
       <ul class="tips" id="rTips" hidden></ul>
@@ -701,6 +730,20 @@ details.adv .switch{border-top:1px solid var(--line);padding-top:12px;margin-top
   <!-- 5. 투구 수·휴식 기록 -->
   <section id="v-log" class="wrap" hidden>
     <div class="head"><h2>투구 수·휴식 관리</h2></div>
+    <div class="card" id="armCard">
+      <h3>오늘 팔 상태 <span class="muted" id="armDate" style="font-weight:400"></span></h3>
+      <div class="armseg" id="armSeg"><button type="button" data-v="0">좋아요</button><button type="button" data-v="1">조금 피곤해요</button><button type="button" data-v="2">아파요</button></div>
+      <div class="armwhere" id="armWhere" hidden><span class="muted">어디가요?</span><button type="button" data-w="팔꿈치">팔꿈치</button><button type="button" data-w="어깨">어깨</button><button type="button" data-w="손목·손">손목·손</button><button type="button" data-w="기타">기타</button></div>
+      <p class="hint" id="armMsg"></p>
+      <div class="armweek" id="armWeek"></div>
+      <p class="disc">쉬는 날을 챙기려고 몸 상태를 기록하는 기능이에요. 진단이나 치료를 대신하지 않아요. 기록은 이 휴대폰에만 저장돼요.</p>
+    </div>
+    <div class="card" id="rtCard">
+      <h3>팔 관리 루틴 <span class="muted" id="rtSub" style="font-weight:400"></span></h3>
+      <div class="armseg two" id="rtSeg"><button type="button" data-r="warm">워밍업</button><button type="button" data-r="cool">쿨다운</button></div>
+      <div id="rtList"></div>
+      <p class="disc">일반적인 준비·정리 운동 예시예요. 통증이 있으면 멈추고, 아픈 곳을 억지로 늘리지 마세요. 의료 처방이 아니에요.</p>
+    </div>
     <div class="card" id="logStatus"></div>
     <form class="card" id="logForm" onsubmit="return false">
       <div class="row2">
@@ -733,6 +776,7 @@ details.adv .switch{border-top:1px solid var(--line);padding-top:12px;margin-top
     <div class="seg seg3"><input type="radio" name="hmode" id="hm-all" value="ALL" checked><label for="hm-all">전체</label><input type="radio" name="hmode" id="hm-bat" value="BATTING"><label for="hm-bat">타격</label><input type="radio" name="hmode" id="hm-pit" value="PITCHING"><label for="hm-pit">투구</label></div>
     <div class="card" id="hTotals" hidden></div>
     <div class="card" id="hTrendCard"><h3>부하 지수 추이 <span class="muted" style="font-weight:400">(낮을수록 좋아요)</span></h3><div id="hTrend"></div></div>
+    <div class="card" id="hConsCard" hidden><h3>자세 일관성 추이 <span class="muted" style="font-weight:400">(높을수록 좋아요)</span></h3><div id="hCons"></div></div>
     <div class="card" id="hSpeedCard" hidden><h3>구속 추이 <span class="muted" style="font-weight:400">(추정 평균)</span></h3><div id="hSpeed"></div></div>
     <div class="hlist" id="hList"></div>
     <p class="syncnote" id="syncNote"><i></i><span>기록은 이 휴대폰 안에만 저장돼요.</span></p>
@@ -1030,7 +1074,7 @@ let model=null,state={};
 try{document.fonts&&document.fonts.load("700 1em PBNum")}catch{}
 function setRTab(t){const r=$("v-result");r.dataset.rtab=t;document.querySelectorAll("#rTabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.t===t?"true":"false"))}
 document.querySelectorAll("#rTabs button").forEach(b=>b.addEventListener("click",()=>{setRTab(b.dataset.t);window.scrollTo(0,$("rTabs").offsetTop-8)}));
-function renderHomeSum(){const el=$("homeSum");if(!el)return;const l=(typeof sessions==="function"&&state.pid)?sessions(state.pid).filter(x=>x.avg!=null):[];
+function renderHomeSum(){try{renderArmHome()}catch{}const el=$("homeSum");if(!el)return;const l=(typeof sessions==="function"&&state.pid)?sessions(state.pid).filter(x=>x.avg!=null):[];
   if(!l.length){el.hidden=true;return}const r=l[l.length-1],k=r.lvKey||"idle";
   el.hidden=false;el.innerHTML=`<div class="hv num" style="color:var(--${k})">${Math.round(r.avg)}%</div><div style="min-width:0"><b>최근 분석 · ${r.lv||""}</b><div class="muted" style="font-size:.84rem">${fmtDate(r.ts)} · ${r.mode==="BATTING"?"타격":"투구·송구"} · 부하 지수</div></div>`}
 function show(view){for(const v of["home","pick","scan","result","log","history","guide"])$("v-"+v).hidden=v!==view;setTab(view);window.scrollTo(0,0);if(view==="home")try{renderHomeSum()}catch{}}
@@ -1552,6 +1596,7 @@ function renderResult(complete){
   state.C=coaching(S,an,state.mode,sessions(state.pid));renderCoach(state.C);
 
   state.S=S;state.complete=complete;state.reportCanvas=makeReport(S,complete);
+  state.cons=null;try{state.cons=consistencyScore(an,state.mode);renderCons(state.cons)}catch(e){console.error(e)}
   if(complete&&S.n&&!state.saved){state.saved=true;saveSession(S)}
   $("rImg").src=state.reportCanvas.toDataURL("image/jpeg",.9);
   $("copyBox").hidden=true;setHint(null);
@@ -1802,7 +1847,62 @@ function pitchStatus(entries,g,today){
 function logPlayer(){return curPlayer().name}
 function logEntries(){const id=curPlayer().id;return CLOUD.ready?(CLOUD.pitch[id]||[]).slice():store.get("pb_pitch_"+id,[])}
 function saveEntries(a){const id=curPlayer().id;store.set("pb_pitch_"+id,a);if(CLOUD.ready){CLOUD.pitch[id]=a;cloudWrite(`${cloudBase()}/pitch/${id}`,{entries:a})}}
+/* ===== 오늘 팔 상태 체크인 · 팔 관리 루틴 (기록은 이 기기에만 저장) ===== */
+const ARM_MSG=[{k:"good",n:"좋아요",t:"좋아요. 평소처럼 충분히 풀고 던지세요."},
+  {k:"watch",n:"조금 피곤해요",t:"피로가 있어요. 오늘은 던지는 공 수를 줄이고 충분히 풀어 주세요. 이틀 넘게 이어지면 쉬어 가세요."},
+  {k:"alert",n:"아파요",t:"아픈 날은 던지지 말고 쉬어요. 통증이 이틀 넘게 이어지거나 점점 심해지면 정형외과·스포츠의학 전문의에게 보여 주세요."}];
+const armKey=()=>"pb_arm_"+curPlayer().id,rtKey=()=>"pb_routine_"+curPlayer().id;
+const armAll=()=>store.get(armKey(),{});
+function armSet(day,rec){const a=armAll();if(rec)a[day]=rec;else delete a[day];const ks=Object.keys(a).sort();while(ks.length>120)delete a[ks.shift()];store.set(armKey(),a)}
+const ROUTINES={
+  warm:{min:"약 8분",items:[["가볍게 뛰거나 제자리 걷기","2분",120],["팔 크게 돌리기 (앞으로·뒤로)","각 10회"],["팔을 가슴 앞으로 가로질러 어깨 늘리기","팔마다 20초",20],["손목 돌리기, 손목 굽혔다 펴기","각 10회"],["허리에 손 얹고 몸통 돌리기","좌우 10회"],["한 발 앞으로 내딛어 다리·고관절 늘리기","다리마다 20초",20],["가까운 거리부터 가볍게 캐치볼 (점점 멀리)","10~15개"]]},
+  cool:{min:"약 5분",items:[["천천히 걷기","2분",120],["팔을 가슴 앞으로 가로질러 어깨 늘리기","팔마다 20초",20],["팔을 머리 뒤로 접어 팔 뒤쪽 늘리기","팔마다 20초",20],["손바닥을 몸 쪽으로 당겨 손목 늘리기","각 20초",20],["벽에 손을 짚고 가슴 열기","20초",20],["물 마시고 간식 먹기",""]]}};
+let rtTab=null,rtTimer=null;
+function renderArm(){
+  const day=dstr(new Date()),a=armAll(),cur=a[day];
+  $("armDate").textContent=fmtD(day);
+  document.querySelectorAll("#armSeg button").forEach(b=>b.setAttribute("aria-pressed",cur&&String(cur.v)===b.dataset.v?"true":"false"));
+  $("armWhere").hidden=!(cur&&cur.v>=1);
+  document.querySelectorAll("#armWhere button").forEach(b=>b.setAttribute("aria-pressed",cur&&(cur.w||[]).includes(b.dataset.w)?"true":"false"));
+  const days=[...Array(7)].map((_,i)=>{const d=new Date();d.setDate(d.getDate()-6+i);return d});
+  const bad3=days.slice(-3).map(d=>a[dstr(d)]).filter(r=>r&&r.v>=1).length;
+  let msg=cur?ARM_MSG[cur.v].t:"오늘 팔 상태를 눌러 기록해 주세요. 하루 10초면 돼요.";
+  if(cur&&cur.v>=1&&bad3>=2)msg+=` 최근 3일 중 ${bad3}일 피로·통증이 있었어요. 쉬는 날을 꼭 넣어 주세요.`;
+  const m=$("armMsg");m.textContent=msg;m.className="hint"+(cur?(cur.v===2?" bad":cur.v===0?" ok":""):"");
+  $("armWeek").innerHTML=days.map(d=>{const r=a[dstr(d)];return`<div class="aw"><i style="background:var(--${r?ARM_MSG[r.v].k:"idle"})${r?"":";opacity:.35"}"></i><span>${"일월화수목금토"[d.getDay()]}</span></div>`}).join("");
+  renderRoutine();
+}
+function renderRoutine(){
+  clearInterval(rtTimer);
+  const day=dstr(new Date()),arm=armAll()[day],todayN=logEntries().filter(e=>e.date===day).reduce((s,e)=>s+e.n,0);
+  if(rtTab==null)rtTab=todayN>0?"cool":"warm";
+  document.querySelectorAll("#rtSeg button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.r===rtTab?"true":"false"));
+  const box=$("rtList"),R=ROUTINES[rtTab];
+  if(arm&&arm.v===2){box.innerHTML='<p class="hint bad">오늘은 아파서 루틴 대신 쉬는 날이에요. 팔을 쓰는 운동은 하지 마세요.</p>';$("rtSub").textContent="";return}
+  const done=new Set(((store.get(rtKey(),{})[day])||{})[rtTab]||[]);
+  $("rtSub").textContent=`${R.min} · ${done.size}/${R.items.length} 완료`;
+  box.innerHTML="";
+  R.items.forEach((it,i)=>{const row=document.createElement("label");row.className="rtitem";
+    const cb=document.createElement("input");cb.type="checkbox";cb.checked=done.has(i);
+    cb.onchange=()=>{const a=store.get(rtKey(),{}),d=a[day]||(a[day]={}),st=new Set(d[rtTab]||[]);cb.checked?st.add(i):st.delete(i);d[rtTab]=[...st];
+      const ks=Object.keys(a).sort();while(ks.length>30)delete a[ks.shift()];store.set(rtKey(),a);renderRoutine()};
+    const tx=document.createElement("span"),b1=document.createElement("b"),b2=document.createElement("em");b1.textContent=it[0];b2.textContent=it[1];tx.append(b1,b2);row.append(cb,tx);
+    if(it[2]){const bt=document.createElement("button");bt.type="button";bt.className="rtbtn";bt.textContent=`▶ ${it[2]>=60?it[2]/60+"분":it[2]+"초"}`;bt.onclick=ev=>{ev.preventDefault();ev.stopPropagation();startRtTimer(bt,it[2],cb)};row.append(bt)}
+    box.appendChild(row)});
+}
+function startRtTimer(bt,sec,cb){clearInterval(rtTimer);let n=sec;bt.textContent=`${n}초`;
+  rtTimer=setInterval(()=>{n--;if(n<=0){clearInterval(rtTimer);try{navigator.vibrate&&navigator.vibrate(200)}catch{}if(!cb.checked){cb.checked=true;cb.dispatchEvent(new Event("change"))}else bt.textContent="✓ 끝";return}bt.textContent=`${n}초`},1000)}
+document.querySelectorAll("#armSeg button").forEach(b=>b.addEventListener("click",()=>{const day=dstr(new Date()),cur=armAll()[day],v=+b.dataset.v;
+  if(cur&&cur.v===v)armSet(day,null);else armSet(day,{v,w:v>=1&&cur?cur.w||[]:[]});renderArm();try{renderArmHome()}catch{}}));
+document.querySelectorAll("#armWhere button").forEach(b=>b.addEventListener("click",()=>{const day=dstr(new Date()),cur=armAll()[day];if(!cur)return;
+  const w=new Set(cur.w||[]);w.has(b.dataset.w)?w.delete(b.dataset.w):w.add(b.dataset.w);armSet(day,{v:cur.v,w:[...w]});renderArm()}));
+document.querySelectorAll("#rtSeg button").forEach(b=>b.addEventListener("click",()=>{rtTab=b.dataset.r;renderRoutine()}));
+function renderArmHome(){const el=$("armHome");if(!el)return;const r=armAll()[dstr(new Date())];el.hidden=false;
+  el.innerHTML=r?`<div class="adot" style="background:var(--${ARM_MSG[r.v].k})"></div><div style="min-width:0"><b>오늘 팔 상태: ${ARM_MSG[r.v].n}</b><div class="muted" style="font-size:.84rem">${ARM_MSG[r.v].t}</div></div>`
+    :`<div class="adot" style="background:var(--idle)"></div><div style="min-width:0"><b>오늘 팔 상태를 기록해 보세요</b><div class="muted" style="font-size:.84rem">10초면 돼요 · 워밍업·쿨다운 루틴도 있어요</div></div>`;
+  el.onclick=()=>{renderLog();show("log")}}
 function renderLog(){
+  try{renderArm()}catch(e){console.error(e)}
   const g=$("ageGroup").value,today=dstr(new Date()),entries=logEntries();
   const st=pitchStatus(entries,g,today);
   $("logStatus").innerHTML=`<div class="status"><div class="lamp" style="background:var(--${st.key})"></div><div class="lv" style="color:var(--${st.key})"></div><div class="muted sub" style="font-size:.88rem"></div></div><ul class="notes"></ul>`;
@@ -2475,7 +2575,7 @@ function openPlayers(focusName){
     sv.onclick=()=>{updatePlayer({name:(ni.value.trim()||cp.name).slice(0,20),age:as.value,hand:document.querySelector("input[name=pfHand]:checked").value});refreshCurrentView();closeSheet()};
     let armed=false;del.disabled=players().length<2;
     del.onclick=()=>{if(!armed){armed=true;del.textContent="한 번 더 누르면 기록까지 삭제";return}
-      _players=players().filter(p=>p.id!==cp.id);savePlayers();try{localStorage.removeItem("pb_pitch_"+cp.id);localStorage.removeItem("pb_sessions_"+cp.id)}catch{}
+      _players=players().filter(p=>p.id!==cp.id);savePlayers();try{localStorage.removeItem("pb_pitch_"+cp.id);localStorage.removeItem("pb_sessions_"+cp.id);localStorage.removeItem("pb_arm_"+cp.id);localStorage.removeItem("pb_routine_"+cp.id)}catch{}
       if(CLOUD.ready){CLOUD.sess.filter(x=>x.pid===cp.id).forEach(x=>cloudWrite(`${cloudBase()}/sessions/${x.id}`,null));CLOUD.sess=CLOUD.sess.filter(x=>x.pid!==cp.id);
         delete CLOUD.pitch[cp.id];cloudWrite(`${cloudBase()}/pitch/${cp.id}`,null)}
       setCur(_players[0].id);applyPlayer();refreshCurrentView();openPlayers()};
@@ -2518,7 +2618,7 @@ function saveSession(S){
   let img=null;try{const c=document.createElement("canvas");c.width=540;c.height=750;c.getContext("2d").drawImage(state.reportCanvas,0,0,540,750);img=c.toDataURL("image/jpeg",.72)}catch{}
   state.review=null;
   const rec={id:String(Date.now()),pid,ts:Date.now(),mode:state.mode,video:state.name,n:S.n,flagged:S.flaggedN,avg:S.avg,lv,lvKey:k,q:Q.score,qg:Q.grade,
-    spAvg:sp.length?median(sp):null,spMax:sp.length?Math.max(...sp):null,spN:sp.length,img,
+    spAvg:sp.length?median(sp):null,spMax:sp.length?Math.max(...sp):null,spN:sp.length,cons:state.cons?state.cons.score:null,img,
     review:null,med:Object.fromEntries(Object.entries(S.med).filter(([,v])=>v!=null).map(([k,v])=>[k,Math.round(v*1000)/1000])),focus:state.C&&state.C.focus?state.C.focus.k:null};
   state.lastRecId=rec.id;
   if(state.clips&&state.clips.length){rec.clipN=state.clips.length;const cl=state.clips;state.clips=null;
@@ -2564,6 +2664,8 @@ function renderHistory(){
   const sp=list.filter(x=>x.spAvg);
   $("hSpeedCard").hidden=!sp.length;
   if(sp.length)$("hSpeed").innerHTML=lineChart(sp.map(x=>({y:x.spAvg,c:"accent",label:fmtDate(x.ts)})),{unit:"km/h",aria:"구속 추이"});
+  const cs=list.filter(x=>x.cons!=null);$("hConsCard").hidden=!cs.length;
+  if(cs.length)$("hCons").innerHTML=lineChart(cs.map(x=>({y:x.cons,c:"accent",label:fmtDate(x.ts)})),{min:0,max:100,ticks:[0,50,100],unit:"점",aria:"자세 일관성 추이"});
   const box=$("hList");box.innerHTML="";
   if(!list.length){const e=el("div","card empty");e.append(el("b",null,`${p.name} 선수의 ${m==="ALL"?"":m==="BATTING"?"타격 ":"투구 "}분석 기록이 아직 없어요`),
       el("span",null,"영상을 끝까지 분석하면 여기에 쌓이고, 추이를 그래프로 보여줘요."));
@@ -2573,7 +2675,7 @@ function renderHistory(){
     if(x.img){const im=el("img");im.alt="";im.src=x.img;it.appendChild(im)}else it.appendChild(el("div","ph"));
     const meta=el("div","meta"),top=el("div","htop");
     top.append(el("b",null,`${fmtDate(x.ts)} · ${x.mode==="BATTING"?"타격":"투구"}`));const pl=el("span","pill",x.lv);pl.style.background=`var(--${x.lvKey})`;top.appendChild(pl);
-    meta.append(top,el("span","muted",`동작 ${x.n}회 · 부하 ${x.avg==null?"-":Math.round(x.avg)+"%"} · 신뢰도 ${x.qg||"-"}`));
+    meta.append(top,el("span","muted",`동작 ${x.n}회 · 부하 ${x.avg==null?"-":Math.round(x.avg)+"%"} · 신뢰도 ${x.qg||"-"}${x.cons!=null?` · 일관성 ${x.cons}점`:""}`));
     if(x.spAvg)meta.appendChild(el("span","num",`구속 약 ${Math.round(x.spAvg)}km/h (최고 ${Math.round(x.spMax)})`));
     if(x.clipN){const bt=el("button","phbtn","▶ 느린 영상 보기");bt.type="button";bt.style.cssText="font-size:.78rem;padding:2px 0;align-self:flex-start";bt.onclick=ev=>{ev.stopPropagation();openClips(x)};meta.appendChild(bt)}
     if(x.review)meta.appendChild(Object.assign(el("span","muted",`슬로모션 점검: ${x.review.fix.length?"고칠 점 "+x.review.fix.join(", "):"고칠 점 없음"}`),{style:"font-size:.76rem"}));
@@ -2722,6 +2824,22 @@ const COACH={
   ],
 };
 const CONSIST={BATTING:[["tilt",4,"몸통 각도"],["head",.08,"머리 이동"]],PITCHING:[["elbowH",.10,"팔꿈치 높이"],["stride",8,"보폭"],["tilt",4,"몸통 각도"]]};
+const CONS2={BATTING:[...CONSIST.BATTING,["shift",.15,"앞다리 체중이동"]],PITCHING:CONSIST.PITCHING};
+/* 자세 일관성 점수: 동작마다 같은 지표가 얼마나 비슷한지 (표준편차 ÷ 기준 폭). 0이면 100점, 기준 폭의 2.5배 이상 흔들리면 0점, 지표 평균 */
+function consistencyScore(an,mode){
+  const sw=an.swings,items=COACH[mode],rows=[];if(sw.length<3)return null;
+  for(const[k,lim,name]of CONS2[mode]){const it=items.find(i=>i.k===k);if(!it)continue;const vals=sw.map(it.get).filter(v=>v!=null);if(vals.length<3)continue;
+    const r=sd(vals)/lim;rows.push({k,name,r,s:Math.round(100*Math.max(0,Math.min(1,1-r/2.5)))})}
+  if(!rows.length)return null;
+  const score=Math.round(rows.reduce((a,x)=>a+x.s,0)/rows.length);
+  return{score,rows,n:sw.length,label:score>=80?"안정적":score>=60?"보통":"들쭉날쭉"};
+}
+function renderCons(c){const card=$("consCard");card.hidden=!c;if(!c)return;
+  const key=c.score>=80?"good":c.score>=60?"watch":"alert",L=$("consRing");
+  L.style.setProperty("--rc",`var(--${key})`);L.style.setProperty("--p",c.score);L.dataset.v=c.score;
+  $("consLv").textContent="자세 일관성 · "+c.label;$("consLv").style.color=`var(--${key})`;$("consLv").style.fontSize="1.3rem";
+  $("consSub").textContent=`동작 ${c.n}회를 비교했어요`;
+  $("consBars").innerHTML=c.rows.map(x=>`<div class="cb"><span>${x.name}</span><div class="cbt"><i style="width:${x.s}%;background:var(--${x.s>=80?"good":x.s>=60?"watch":"alert"})"></i></div><b class="num">${x.s}</b></div>`).join("")}
 /* 받침에 따라 이/가, 은/는 */
 const jo=(w,a,b)=>{const c=w.charCodeAt(w.length-1);return w+((c>=0xAC00&&c<=0xD7A3&&(c-0xAC00)%28)?a:b)};
 function sd(a){if(a.length<2)return 0;const m=a.reduce((s,v)=>s+v,0)/a.length;return Math.sqrt(a.reduce((s,v)=>s+(v-m)**2,0)/(a.length-1))}
