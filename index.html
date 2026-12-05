@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#C62F3B">
-<meta name="description" content="찍어둔 타격·투구 영상을 폰 안에서 분석해 유소년 선수의 부상 위험 자세와 구속을 알려주는 앱">
+<meta name="description" content="찍어둔 타격·투구 영상을 폰 안에서 분석해 유소년 선수의 자세 관리 신호와 구속을 알려주는 앱">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
@@ -531,6 +531,8 @@ details.guide svg{width:100%; height:auto; max-width:100%; background:var(--bg);
 details.adv{border-radius:12px;background:var(--bg);padding:2px 12px}
 details.adv>summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;padding:10px 0;font-weight:600;font-size:.92rem}
 details.adv>summary::-webkit-details-marker{display:none}
+details.adv>summary{gap:8px;white-space:nowrap}
+@media(max-width:400px){details.adv>summary .muted{display:none}}
 details.adv>summary::after{content:"▾";color:var(--muted);transition:transform .15s}
 details.adv[open]>summary::after{transform:rotate(180deg)}
 details.adv .switch{border-top:1px solid var(--line);padding-top:12px;margin-top:2px}
@@ -854,10 +856,28 @@ details.adv .switch{border-top:1px solid var(--line);padding-top:12px;margin-top
       <p>막대인형이 동작을 보여주고, 횟수에 맞춰 따라 할 수 있어요. 분석 결과의 '집중할 한 가지'에서도 바로 연결돼요.</p>
       <div id="drillList" style="display:flex;flex-direction:column;gap:8px"></div>
     </div>
+    <div class="card gcard" id="basisCard">
+      <h3>기준 근거</h3>
+      <p>지표마다 근거의 수준이 달라요. 확인된 출처가 있는 것과 앱이 임시로 정한 값을 나눠서 적었어요.</p>
+      <details class="adv"><summary>투구 수·휴식일 · 출처 있음</summary>
+        <p>MLB·USA Baseball의 유소년 투구 가이드라인(Pitch Smart)에 나온 나이별 하루 최대 투구 수와 휴식일 표를 그대로 써요. 9~10세 75개, 11~12세 85개이고, 투구 수에 따라 0~4일의 휴식을 권해요. 이 가이드라인은 권고이며 리그마다 규정이 다를 수 있어요.</p>
+        <p><a href="https://www.mlb.com/pitch-smart/pitching-guidelines" target="_blank" rel="noopener">MLB Pitch Smart 가이드라인</a></p>
+      </details>
+      <details class="adv"><summary>보폭 · 참고 연구 있음</summary>
+        <p>프로 투수 315명을 분석한 연구에서 평균 보폭은 키의 약 78%였고, 키의 80% 이상 내딛는 투수도 팔꿈치 부담이 더 커지지 않았어요. 유소년 투구 역학 문헌을 정리한 논문은 보폭을 키의 66~85%로 보고해요. 앱의 '알맞은 보폭' 범위(75~105%)는 이 연구들을 참고해 정한 값이고, 공식 기준이 아니에요.</p>
+        <p><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5857730" target="_blank" rel="noopener">유소년 투구 역학 체계적 문헌고찰 (PMC)</a></p>
+        <p><a href="https://vivo.weill.cornell.edu/display/pubid34240663" target="_blank" rel="noopener">보폭과 구속·팔꿈치 부담 연구 (프로 투수)</a></p>
+      </details>
+      <details class="adv"><summary>그 밖의 지표 · 앱 임시 기준</summary>
+        <p>팔꿈치 높이, 앞다리 버티기(무릎 각도), 몸통 기울기, 타격의 머리 이동·앞다리 체중이동은 연구로 확인된 기준값이 아니라, 일반적인 지도 원칙을 바탕으로 앱이 정한 임시 값이에요. 같은 선수의 변화와 비교하는 용도로 쓰고, 한 번의 숫자로 좋고 나쁨을 판단하지 마세요.</p>
+        <p>스포츠의학·야구 코치의 검토를 받아 기준을 고쳐 나갈 예정이에요.</p>
+      </details>
+      <p class="muted" style="font-size:.8rem">앱의 결과는 의료 진단이나 부상 예측이 아니에요. 통증이 있으면 전문의와 상담하세요.</p>
+    </div>
     <div class="card gcard">
       <h3>이 앱에 대해</h3>
       <button type="button" class="btn" id="onbAgain">처음 사용 안내 다시 보기</button>
-      <p>영상 속 관절 위치를 AI가 찾아 각도를 재는 2D 분석이에요. 촬영 각도와 가림에 따라 오차가 생기고, 기준값은 아직 전문가 검증 전 임시 값이에요. 의료 진단을 대체하지 않아요.</p>
+      <p>영상 속 관절 위치를 AI가 찾아 각도를 재는 2D 분석이에요. 촬영 각도와 가림에 따라 오차가 생기고, 기준값 중 일부는 아직 전문가 검증 전 임시 값이에요. 근거는 아래 '기준 근거'에서 볼 수 있어요. 의료 진단을 대체하지 않아요.</p>
       <p>영상은 서버로 올라가지 않고 이 폰 안에서만 분석해요. 기록도 이 폰에만 저장돼요.</p>
       <p><a href="privacy.html" target="_blank" rel="noopener">개인정보처리방침</a> · 버전 1.0.0</p>
     </div>
@@ -1535,6 +1555,7 @@ async function attachClips(cl){
     else{const l=store.get("pb_sessions_"+state.pid,[]),r=l.find(x=>x.id===id);if(r){r.clipN=cl.length;localStorage.setItem("pb_sessions_"+state.pid,JSON.stringify(l))}}}catch(err){console.error(err)}}
 
 /* --- 4. 결과 --- */
+const DEBUGUI=/[?&]debug=1/.test(location.search);
 function renderResult(complete){
   setRTab("sum");try{pcSave()}catch{}
   const an=state.an,S=summarize(an),dur=vid.duration;
@@ -1542,7 +1563,7 @@ function renderResult(complete){
   const Q=state.Q=quality(state.q);
   const[lvl,lvKey]=verdictOf(S,Q);
   {const L=$("rLamp");L.style.setProperty("--rc",`var(--${lvKey})`);L.style.setProperty("--p",S.avg==null?0:Math.max(0,Math.min(100,Math.round(S.avg))));L.dataset.v=S.avg==null?"-":Math.round(S.avg)+"%"}$("rLevel").textContent=lvl;$("rLevel").style.color=`var(--${lvKey})`;
-  if(state.tm&&state.tm.end){const T=x=>Math.round(x/1000);$("rTime").textContent=`${state.fast?"빠른 분석 · ":""}분석 시간 ${T(state.tm.end-state.tm.start)}초 (영상 읽기 ${T((state.tm.scan||state.tm.end)-state.tm.start)}초 [장면 이동 ${T(state.tm.seek||0)} · AI ${T(state.tm.ai||0)}] · 결과 정리 ${T(state.tm.end-(state.tm.scan||state.tm.end))}초)`}else $("rTime").textContent="";
+  if(DEBUGUI&&state.tm&&state.tm.end){const T=x=>Math.round(x/1000);$("rTime").textContent=`${state.fast?"빠른 분석 · ":""}분석 시간 ${T(state.tm.end-state.tm.start)}초 (영상 읽기 ${T((state.tm.scan||state.tm.end)-state.tm.start)}초 [장면 이동 ${T(state.tm.seek||0)} · AI ${T(state.tm.ai||0)}] · 결과 정리 ${T(state.tm.end-(state.tm.scan||state.tm.end))}초)`}else $("rTime").textContent="";
   $("rSub").textContent=(S.n&&!S.scoredN)?(state.mode==="BATTING"?"이 촬영 각도에서는 판정 지표(몸통 좌우 기울기)를 잴 수 없어요. 앞(투수 쪽)이나 뒤에서 찍어주세요.":"이 촬영 각도에서는 판정 지표를 잴 수 없어요."):(Q.grade==="낮음"&&S.n)?"측정 신뢰도가 낮아 판정을 보류했어요. 아래 수치는 참고만 하세요.":S.n<CFG.minSwings?(S.n?`동작이 ${S.n}회라 판정은 참고용이에요 (최소 ${CFG.minSwings}회 권장)`:"선수 동작을 찾지 못했어요. 선수를 다시 선택하거나 분석 종류를 확인해 보세요."):
     `${state.player} · ${state.mode==="BATTING"?"타격":"투구·송구"} · ${complete?"전체 분석":"일부 구간만 분석"}`;
   renderQuality(Q);
@@ -3243,7 +3264,7 @@ function openOnboarding(){
   const camSvg=`<svg viewBox="0 0 320 150" role="img" aria-label="위에서 본 촬영 배치: 선수 옆 4~6미터 거리에 삼각대에 고정한 폰"><rect x="6" y="6" width="308" height="138" rx="10" style="fill:var(--surface);stroke:var(--line)"/><circle cx="92" cy="78" r="14" style="fill:var(--accent)"/><text x="92" y="52" text-anchor="middle" font-size="12" style="fill:var(--ink)">선수</text><line x1="110" y1="78" x2="232" y2="78" style="stroke:var(--muted)" stroke-dasharray="4 4" stroke-width="1.6"/><text x="171" y="68" text-anchor="middle" font-size="12" style="fill:var(--muted)">4~6m · 옆에서</text><rect x="238" y="67" width="26" height="22" rx="5" style="fill:var(--ink)"/><circle cx="245" cy="78" r="4.5" style="fill:var(--surface)"/><text x="251" y="112" text-anchor="middle" font-size="12" style="fill:var(--ink)">폰 (삼각대)</text><text x="251" y="128" text-anchor="middle" font-size="11" style="fill:var(--muted)">허리 높이</text></svg>`;
   const ico=p=>`<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
   const SL=[
-    {t:"영상 한 편이면 충분해요",p:"사진첩의 투구·타격 영상을 고르면, 폰이 자세를 분석해서 부상 위험 신호와 고칠 점을 알려드려요.",
+    {t:"영상 한 편이면 충분해요",p:"사진첩의 투구·타격 영상을 고르면, 폰이 자세를 분석해서 관리가 필요한 자세 신호와 연습 포인트를 알려드려요.",
      h:`<div class="onb-steps"><div><b>1</b>${ico('<rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/>')}<span>영상 고르기</span></div><div><b>2</b>${ico('<circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-4 3-6.5 7-6.5s7 2.5 7 6.5"/>')}<span>선수 터치</span></div><div><b>3</b>${ico('<path d="M3 19h18"/><path d="M5 15l4-5 4 3 6-7"/>')}<span>결과 확인</span></div></div>`},
     {t:"이렇게 찍으면 정확해요",p:"촬영이 결과 정확도를 가장 크게 좌우해요.",h:`<div class="onb-fig">${camSvg}</div><ul class="onb-list"><li><b>삼각대에 고정</b>손으로 들면 각도가 틀어져요.</li><li><b>전신이 크게</b>화면 높이의 절반 이상, 머리부터 발끝까지요.</li><li><b>옆에서, 그물 없이</b>선수와 직각 방향이 가장 정확해요.</li></ul>`},
     {t:"영상은 폰 밖으로 나가지 않아요",p:"분석은 모두 이 폰 안에서 이루어져요.",h:`<ul class="onb-list"><li><b>영상은 서버로 올라가지 않아요</b>AI가 폰 안에서 직접 분석해요.</li><li><b>기록도 이 폰에만 저장돼요</b>지우고 싶으면 앱에서 바로 지울 수 있어요.</li><li><b>참고용 지표예요</b>의료 진단이 아니며, 통증이 있으면 전문의와 상담하세요.</li></ul>`}];
