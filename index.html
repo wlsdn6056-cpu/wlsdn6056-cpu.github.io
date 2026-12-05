@@ -1122,20 +1122,42 @@ function people(rows,map){return rows.filter(r=>r[55]>0.2).map(r=>decodeRow(r,ma
 function iou(a,b){const x1=Math.max(a[0],b[0]),y1=Math.max(a[1],b[1]),x2=Math.min(a[2],b[2]),y2=Math.min(a[3],b[3]);
   const i=Math.max(0,x2-x1)*Math.max(0,y2-y1),u=(a[2]-a[0])*(a[3]-a[1])+(b[2]-b[0])*(b[3]-b[1])-i;return u>0?i/u:0}
 function mergePeople(list){const out=[];for(const p of list.sort((a,b)=>b.score-a.score)){if(!out.some(q=>iou(q.box,p.box)>.45))out.push(p)}return out}
+/* ===== AI 결과 캐시: 같은 영상(이름·크기·수정시각·길이)에서 같은 장면·같은 자르기 영역의 관절 결과를 저장해 두고 다시 쓴다.
+   분석 시간의 약 2/3가 AI 계산이라, 같은 영상을 다시 분석하거나(손 설정·옵션 변경 등) 샘플 영상을 열 때 그 부분이 거의 0이 된다.
+   메모리(Map)에 올려 쓰고, 분석이 끝나면 이 기기 안(IndexedDB)에 최근 영상 4개까지 저장한다. 영상은 어디로도 보내지 않는다. */
+const PC={fp:null,m:new Map(),n0:0,hit:0,miss:0};
+const pcKey=(a,b)=>Math.round(vid.currentTime*1000)+"|"+a+"|"+b;
+const pcGet=k=>{if(!PC.fp)return null;const v=PC.m.get(k);if(v){PC.hit++;return structuredClone(v)}PC.miss++;return null};
+const pcPut=(k,v)=>{if(PC.fp)PC.m.set(k,structuredClone(v));return v};
+const pcDB=()=>new Promise((res,rej)=>{const r=indexedDB.open("playball_pc",1);r.onupgradeneeded=()=>r.result.createObjectStore("pc",{keyPath:"fp"});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+async function pcLoad(fp,sampleUrl){PC.fp=fp;PC.m=new Map();PC.hit=PC.miss=0;
+  try{const db=await pcDB();const rec=await new Promise(r=>{const q=db.transaction("pc").objectStore("pc").get(fp);q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)});
+    if(rec)for(const[k,v]of JSON.parse(rec.json))PC.m.set(k,v)}catch{}
+  if(sampleUrl&&!PC.m.size)try{const r=await fetch(sampleUrl);if(r.ok)for(const[k,v]of await r.json())PC.m.set(k,v)}catch{}
+  PC.n0=PC.m.size}
+const pcDump=()=>JSON.stringify([...PC.m],(k,v)=>typeof v==="number"?Math.round(v*1000)/1000:v);
+async function pcSave(){if(!PC.fp||PC.m.size<=PC.n0)return;const fp=PC.fp;
+  try{const db=await pcDB(),st=()=>db.transaction("pc","readwrite").objectStore("pc");
+    await new Promise(r=>{const q=st().put({fp,ts:Date.now(),json:pcDump()});q.onsuccess=q.onerror=()=>r()});PC.n0=PC.m.size;
+    const all=await new Promise(r=>{const q=db.transaction("pc").objectStore("pc").getAll();q.onsuccess=()=>r(q.result||[]);q.onerror=()=>r([])});
+    all.sort((a,b)=>b.ts-a.ts).slice(4).forEach(x=>st().delete(x.fp))}catch{}}
 async function detectAt(L){
+  {const h=pcGet(pcKey("f",L));if(h)return h}
+  const _k=pcKey("f",L);
   const vw=vid.videoWidth,vh=vid.videoHeight,s=L/Math.max(vw,vh);
   const W=Math.max(32,Math.round(vw*s/32)*32),H=Math.max(32,Math.round(vh*s/32)*32);
   inCan.width=W;inCan.height=H;inCtx.drawImage(vid,0,0,W,H);
-  return people(await infer(),(nx,ny)=>[nx*vw,ny*vh]);
+  return pcPut(_k,people(await infer(),(nx,ny)=>[nx*vw,ny*vh]));
 }
 async function detectFull(){return mergePeople([...(await detectAt(384)),...(await detectAt(640))])}
 async function detectCrop(cx,cy,size,S=256){
+  const _k=pcKey("c",`${S}|${Math.round(cx)}|${Math.round(cy)}|${Math.round(size)}`),_h=pcGet(_k);if(_h)return _h;
   const vw=vid.videoWidth,vh=vid.videoHeight;if(inCan.width!==S||inCan.height!==S){inCan.width=S;inCan.height=S}
   inCtx.fillStyle="#000";inCtx.fillRect(0,0,S,S);
   const sx=cx-size/2,sy=cy-size/2,k=S/size;
   const ax=Math.max(0,sx),ay=Math.max(0,sy),bx=Math.min(vw,sx+size),by=Math.min(vh,sy+size);
   if(bx-ax>2&&by-ay>2)inCtx.drawImage(vid,ax,ay,bx-ax,by-ay,(ax-sx)*k,(ay-sy)*k,(bx-ax)*k,(by-ay)*k);
-  return people(await infer(),(nx,ny)=>[sx+nx*size,sy+ny*size]);
+  return pcPut(_k,people(await infer(),(nx,ny)=>[sx+nx*size,sy+ny*size]));
 }
 const center=b=>[(b[0]+b[2])/2,(b[1]+b[3])/2];
 
@@ -1268,6 +1290,7 @@ async function loadFile(f,over){
   if(!res.ok){show("home");const el=$("homeErr");el.hidden=false;
     el.innerHTML="이 영상을 열 수 없어요. 아래 내용을 캡처해서 알려주세요.<br><span class='diag'></span>";
     el.querySelector(".diag").textContent=res.diag;return}
+  await pcLoad(over&&over.sample?`sample|${f.size}`:`${f.name}|${f.size}|${f.lastModified}|${(vid.duration||0).toFixed(2)}`,over&&over.sample?"sample/pitching.poses.json":null);
   /* 초당 프레임 수 확인: 30fps면 공 놓는 순간 팔이 흐려져 '측정 부족'이 나오기 쉽다 → 60fps 촬영을 안내 */
   $("fpsTip").hidden=true;
   videoFrameTimes(f).then(FT=>{if(state.file!==f)return;state.frameTimes=FT;const fps=FT&&FT.length>10?(FT.length-1)/(FT[FT.length-1]-FT[0]):null;state.fps=fps?Math.round(fps):null;
@@ -1456,7 +1479,7 @@ async function attachClips(cl){
 
 /* --- 4. 결과 --- */
 function renderResult(complete){
-  setRTab("sum");
+  setRTab("sum");try{pcSave()}catch{}
   const an=state.an,S=summarize(an),dur=vid.duration;
   const lvCol=lv=>COL[lv]||"#888";
   const Q=state.Q=quality(state.q);
