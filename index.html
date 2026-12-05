@@ -2595,6 +2595,8 @@ const POSE={
   /* 수건 드릴: 발은 고정, 팔만 */
   tw0:   Q(46, 2,  0,2,[ 8,  95,  6,  88],[-26, -8, 28,  8]),
   tw0b:  Q(46, 2,  0,2,[-352,-265, 6,  88],[-26, -8, 28,  8]),
+  twh:   Q(48, 3,  0,2,[-352,-352,6,  88],[-26, -8, 28,  8]),
+  tw1c:  Q(48, 4,  0,2,[-445,-525,85,  75],[-26, -8, 28,  8]),
   tw1:   Q(48, 4,  0,2,[-85,-165,85,  75],[-26, -8, 28,  8]),
   tw2:   Q(50,24,-16,2,[-265,-230,30, 100],[-26, -8, 28,  8]),
   tw3:   Q(51,34,-22,2,[-235,-210,15, 110],[-26, -8, 28,  8]),
@@ -2676,9 +2678,11 @@ function drawFigure(svg,pose,opt){
   s+=`</g>`;
   /* 앞쪽 팔 */
   s+=arm(J.sf,J.ef,J.wf,true);
-  if(opt.hand){   /* 수건: 손목에서 팔 방향으로 늘어진 천 */
-    const u=unit(J.ef,J.wf),n=[-u[1],u[0]],e=along(J.wf,u,15),w0=along(J.wf,u,3);
-    s+=`<path d="M${f1(w0[0]+n[0]*1.8)} ${f1(w0[1]+n[1]*1.8)}L${f1(e[0]+n[0]*4.4)} ${f1(e[1]+n[1]*4.4+1.5)}L${f1(e[0]-n[0]*4.4)} ${f1(e[1]-n[1]*4.4+1.5)}L${f1(w0[0]-n[0]*1.8)} ${f1(w0[1]-n[1]*1.8)}Z" style="fill:#fff;stroke:${C.ol}" stroke-width="1.5" stroke-linejoin="round"/><line x1="${f1(e[0]+n[0]*3)}" y1="${f1(e[1]+n[1]*3+1)}" x2="${f1(e[0]-n[0]*3)}" y2="${f1(e[1]-n[1]*3+1)}" style="stroke:var(--accent)" stroke-width="1.6" stroke-linecap="round"/>`;
+  if(opt.hand){   /* 수건: 중력과 손의 움직임에 따라 늘어져요 */
+    let dx=0,dy=1;const T=opt.trail;
+    if(T&&T.length>2){const vx=J.wf[0]-T[2][0],vy=J.wf[1]-T[2][1],sp=Math.hypot(vx,vy);if(sp>1.5){const k=Math.min(1,sp/9);dx=-vx/sp*k;dy=-vy/sp*k+.75;const n=Math.hypot(dx,dy)||1;dx/=n;dy/=n}}
+    const u=[dx,dy],n=[-dy,dx],w0=along(J.wf,u,2),e=along(J.wf,u,16);
+    s+=`<path d="M${f1(w0[0]+n[0]*1.6)} ${f1(w0[1]+n[1]*1.6)}L${f1(e[0]+n[0]*4.6)} ${f1(e[1]+n[1]*4.6)}L${f1(e[0]-n[0]*4.6)} ${f1(e[1]-n[1]*4.6)}L${f1(w0[0]-n[0]*1.6)} ${f1(w0[1]-n[1]*1.6)}Z" style="fill:#fff;stroke:${C.ol}" stroke-width="1.3" stroke-linejoin="round"/><line x1="${f1(e[0]+n[0]*3.2-u[0]*2)}" y1="${f1(e[1]+n[1]*3.2-u[1]*2)}" x2="${f1(e[0]-n[0]*3.2-u[0]*2)}" y2="${f1(e[1]-n[1]*3.2-u[1]*2)}" style="stroke:var(--accent)" stroke-width="1.8" stroke-linecap="round"/>`;
   }else if(opt.ball){   /* 공 */
     const u=unit(J.ef,J.wf),b=along(J.wf,u,3.6);
     s+=`<circle cx="${f1(b[0])}" cy="${f1(b[1])}" r="3.1" style="fill:#fbfbfb;stroke:${C.ol}" stroke-width=".7"/><path d="M${f1(b[0]-1.8)} ${f1(b[1]-1.8)}q1.6 1.8 0 3.6M${f1(b[0]+1.8)} ${f1(b[1]-1.8)}q-1.6 1.8 0 3.6" style="fill:none;stroke:#c9353f" stroke-width=".6"/>`}
@@ -2715,7 +2719,7 @@ const DRILLS=[
     why:"공을 놓을 때 팔꿈치가 처지는 습관을 고쳐줘요. 공 대신 수건을 쥐면 팔에 부담 없이 올바른 팔 길을 몸에 익힐 수 있어요.",
     need:"작은 수건 1장 (끝에 매듭을 지으면 더 좋아요)",
     steps:["수건 끝을 던지는 손으로 잡고, 반대 손은 앞으로 뻗어요.","팔꿈치를 어깨 높이까지 올린 채 머리 옆으로 팔을 끌어와요.","수건이 앞쪽 바닥에 '짝' 소리 나게 던지듯 팔을 휘둘러요.","팔꿈치가 어깨선보다 내려가지 않는지 거울이나 영상으로 확인해요."],
-    keys:[{p:"tw0",at:0},{p:"tw1",at:0.28},{p:"tw2",at:0.5},{p:"tw3",at:0.58},{p:"tw4",at:0.78},{p:"tw0b",at:1}],hand:true,trail:true,guide:gShoulder,
+    keys:[{p:"tw1",at:0},{p:"tw1",at:.08},{p:"tw2",at:.22},{p:"tw3",at:.31},{p:"tw4",at:.46},{p:"tw4",at:.56},{p:"twh",at:.74},{p:"tw1c",at:1}],hand:true,trail:true,guide:gShoulder,
     check:"팔꿈치가 어깨 높이 위에서 지나가면 성공이에요. 10번 중 8번 이상을 목표로 해요."},
 {id:"landhold",key:"knee",mode:"PITCHING",name:"착지 정지 드릴",sub:"앞다리로 단단히 버티기",reps:"5회 × 3세트",secs:3.2,
     why:"앞발을 딛고 나서 무릎이 무너지면 힘이 빠져서 팔로만 던지게 돼요. 착지 자세에서 멈추면 앞다리로 버티는 감각이 생겨요.",
