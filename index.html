@@ -2555,22 +2555,27 @@ function coachText(C,S){
    각도는 '아래쪽=0°, 앞(오른쪽)=+'로 재요. 몸통은 '위쪽=0°, 앞으로 숙이면 +' */
 const JN=["hd","nk","sf","sb","ef","eb","wf","wb","hp","kf","kb","af","ab"];
 const D2R=Math.PI/180,LEN={ua:17.5,la:16,th:32,sh:31,tr:40,hd:12.5};
-const Q=(hx,tor,hd,sw,a,l)=>[hx,tor,hd,sw,...a,...l];
+const Q=(hx,tor,hd,sw,a,l,b)=>[hx,tor,hd,sw,...a,...l,...(b||[0,0,999,0])];
 const dv=a=>[Math.sin(a*D2R),Math.cos(a*D2R)];
 function solve(q){
-  const[hx,tor,hdA,sw,ua,la,ub,lb,tF,sF,tB,sB]=q,o={};
+  const[hx,tor,hdA,sw,ua,la,ub,lb,tF,sF,tB,sB,be,bp,gx,gy]=q,o={};
   const tu=[Math.sin(tor*D2R),-Math.cos(tor*D2R)],px=[Math.cos(tor*D2R),Math.sin(tor*D2R)];
   const hp=[hx,0],nk=[hx+tu[0]*LEN.tr,tu[1]*LEN.tr],bs=[nk[0]-tu[0]*3,nk[1]-tu[1]*3];
   const add=(p,v,k)=>[p[0]+v[0]*k,p[1]+v[1]*k];
   o.hp=hp;o.nk=nk;o.sf=add(bs,px,sw);o.sb=add(bs,px,-sw);
   o.ef=add(o.sf,dv(ua),LEN.ua);o.wf=add(o.ef,dv(la),LEN.la);
   o.eb=add(o.sb,dv(ub),LEN.ua);o.wb=add(o.eb,dv(lb),LEN.la);
+  if(gx<900){const G=[nk[0]+gx,nk[1]+gy];
+    const reach=(s,sg)=>{const dx=G[0]-s[0],dy=G[1]-s[1],d=Math.min(Math.hypot(dx,dy),LEN.ua+LEN.la-.05)||.1,u=[dx/d,dy/d],a_=(LEN.ua*LEN.ua-LEN.la*LEN.la+d*d)/(2*d),h=Math.sqrt(Math.max(0,LEN.ua*LEN.ua-a_*a_));
+      const c1=[s[0]+u[0]*a_-u[1]*h,s[1]+u[1]*a_+u[0]*h],c2=[s[0]+u[0]*a_+u[1]*h,s[1]+u[1]*a_-u[0]*h],e=c1[1]>c2[1]?c1:c2;
+      return[e,[s[0]+u[0]*d,s[1]+u[1]*d]]};
+    const rf=reach(o.sf),rb=reach(o.sb);o.ef=rf[0];o.wf=[rf[1][0]+1.2,rf[1][1]+.6];o.eb=rb[0];o.wb=[rb[1][0]-1.2,rb[1][1]-.6];o.bat=[be,bp]}
   o.kf=add(hp,dv(tF),LEN.th);o.af=add(o.kf,dv(sF),LEN.sh);
   o.kb=add(hp,dv(tB),LEN.th);o.ab=add(o.kb,dv(sB),LEN.sh);
   const hu=[Math.sin((tor+hdA)*D2R),-Math.cos((tor+hdA)*D2R)];o.hd=add(nk,hu,LEN.hd);
   const dy=138-Math.max(o.af[1],o.ab[1]);   /* 발이 바닥에 닿도록 */
   JN.forEach(n=>{o[n]=[o[n][0],o[n][1]+dy]});return o}
-const NQ=12;
+const NQ=16;
 function lerpQ(a,b,t){return a.map((v,i)=>v+(b[i]-v)*t)}
 function cr(p0,p1,p2,p3,u){const u2=u*u,u3=u2*u;return .5*((2*p1)+(-p0+p2)*u+(2*p0-5*p1+4*p2-p3)*u2+(-p0+3*p1-3*p2+p3)*u3)}
 /* keys: [{p:포즈이름, at:0~1}] — 키 사이를 부드러운 곡선으로 이어요 */
@@ -2604,13 +2609,13 @@ const POSE={
   /* 어깨 회전(정면): 어깨폭이 줄어들며 몸이 돌아가요 */
   rt1:   Q(46, 0,  0,11,[ 55, 140,-55,-140],[ 14, 0, -14,  0]),
   rt2:   Q(46, 0,  0, 2,[ 55, 140,-55,-140],[ 14, 0, -14,  0]),
-  /* 티 보기: 자세 → 뒤로 모으기 → 배트 내리기 → 맞히기 → 마무리 */
-  te0:   Q(30, 8,  0,2,[ 18,-160, 22,-162],[-18, -6, 20,  6]),
-  te0w:  Q(30, 8,  0,2,[ 18, 200, 22, 198],[-18, -6, 20,  6]),
-  te1:   Q(28,10,  2,2,[  8,-178, 12,-178],[-20, -8, 14,-22]),
-  tm:    Q(32,12,  0,2,[ 40,-100, 44,-102],[-24,-10, 30,  8]),
-  te2:   Q(35,18, -8,2,[ 55,  80, 58,  82],[-28,-12, 34, 10]),
-  te3:   Q(38,24,-10,2,[130, 205,132, 207],[-30,-14, 34, 10]),
+  /* 티 보기(정면): 배트를 어깨 뒤에 → 뒤로 모으기 → 수평으로 돌리기 → 맞히기 → 감아 마무리. 배트는 가로로 돌기 때문에 가운데서는 짧아 보여요 */
+  te0:   Q(34, 0,  0,10,[0,0,0,0],[16, 2,-16,-2],[68, 180,-17,-4]),
+  te0w:  Q(34, 0,  0,10,[0,0,0,0],[16, 2,-16,-2],[68,-180,-17,-4]),
+  te1:   Q(32,-2,  2,10,[0,0,0,0],[18, 4,-14,-2],[72, 190,-20,-6]),
+  tm:    Q(34, 2,  0, 7,[0,0,0,0],[20, 4,-14,-2],[34, 118,-5, 12]),
+  te2:   Q(36, 4, -4, 3,[0,0,0,0],[26, 6,-14,-4],[ 2,   4, 30, 16]),
+  te3:   Q(36, 6, -4, 5,[0,0,0,0],[26, 6,-14,-4],[36,-168,-20,-14]),
 };
 function drawFigure(svg,pose,opt){
   opt=opt||{};const J=pose,f1=n=>n.toFixed(1);
@@ -2706,9 +2711,9 @@ const gEye=J=>DASH(J.hd[0]+7,J.hd[1]+.5,TEE[0]-2,TEE[1])+LBL(J.hd[0]+20,J.hd[1]-
 /* 배트: 어깨 회전은 두 손목을 잇는 선, 티는 팔뚝 방향 */
 const batOver=J=>{const mx=(J.wf[0]+J.wb[0])/2,my=(J.wf[1]+J.wb[1])/2;let dx=J.wf[0]-J.wb[0],dy=J.wf[1]-J.wb[1];const L=Math.hypot(dx,dy);if(L<4){dx=1;dy=0}else{dx/=L;dy/=L}
   const h=Math.max(12,L/2+8);return`<line x1="${(mx-dx*h).toFixed(1)}" y1="${(my-dy*h).toFixed(1)}" x2="${(mx+dx*h).toFixed(1)}" y2="${(my+dy*h).toFixed(1)}" style="stroke:#b98a4e" stroke-width="3.8" stroke-linecap="round"/>`};
-const teeBat=J=>{const m=[(J.wf[0]+J.wb[0])/2,(J.wf[1]+J.wb[1])/2],e=[(J.ef[0]+J.eb[0])/2,(J.ef[1]+J.eb[1])/2],dx=m[0]-e[0],dy=m[1]-e[1],L=Math.hypot(dx,dy)||1,u=[dx/L,dy/L],a=[m[0]-u[0]*4,m[1]-u[1]*4],b=[m[0]+u[0]*33,m[1]+u[1]*33],c=[m[0]+u[0]*16,m[1]+u[1]*16];
-  return`<path d="M${a[0].toFixed(1)} ${a[1].toFixed(1)}L${c[0].toFixed(1)} ${c[1].toFixed(1)}" style="stroke:#b98a4e" stroke-width="2.4" stroke-linecap="round"/><path d="M${c[0].toFixed(1)} ${c[1].toFixed(1)}L${b[0].toFixed(1)} ${b[1].toFixed(1)}" style="stroke:#b98a4e" stroke-width="4.6" stroke-linecap="round"/>`};
-const TEE=(()=>{const J=solve(POSE.te2),m=[(J.wf[0]+J.wb[0])/2,(J.wf[1]+J.wb[1])/2];return[m[0]+26,m[1]+3]})();
+const teeBat=J=>{const be=J.bat[0]*D2R,bp=J.bat[1]*D2R,m=[(J.wf[0]+J.wb[0])/2,(J.wf[1]+J.wb[1])/2],u=[Math.cos(be)*Math.cos(bp),-Math.sin(be)],P=(k)=>[m[0]+u[0]*k,m[1]+u[1]*k],a=P(-4),c=P(16),b=P(34),dep=Math.abs(Math.sin(bp))*Math.cos(be);
+  const w=4.6*(1+.25*dep);return`<path d="M${a[0].toFixed(1)} ${a[1].toFixed(1)}L${c[0].toFixed(1)} ${c[1].toFixed(1)}" style="stroke:#b98a4e" stroke-width="2.4" stroke-linecap="round"/><path d="M${c[0].toFixed(1)} ${c[1].toFixed(1)}L${b[0].toFixed(1)} ${b[1].toFixed(1)}" style="stroke:#b98a4e" stroke-width="${w.toFixed(1)}" stroke-linecap="round"/>`};
+const TEE=(()=>{const J=solve(POSE.te2),m=[(J.wf[0]+J.wb[0])/2,(J.wf[1]+J.wb[1])/2];return[m[0]+27,m[1]+2]})();
 const teeMark=`<line x1="${TEE[0]}" y1="140" x2="${TEE[0]}" y2="${TEE[1]+4}" style="stroke:#6b7686" stroke-width="2.4" stroke-linecap="round"/><circle cx="${TEE[0]}" cy="${TEE[1]}" r="3.8" style="fill:#fff;stroke:#c9353f" stroke-width="1"/>`;
 const tapeMark=`<rect x="81" y="138.6" width="2.6" height="2.8" style="fill:#e5545f"/><text x="82.3" y="135" font-size="5.2" font-weight="600" text-anchor="middle" style="fill:#e5545f">테이프</text>`;
 /* 한 프레임 그리기 (시트와 미리보기가 같이 써요) */
