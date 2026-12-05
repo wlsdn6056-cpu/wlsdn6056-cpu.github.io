@@ -2633,8 +2633,8 @@ function drawFigure(svg,pose,opt){
     const sole=[[-4.6,.4],[11.4,.4],[11.4,2.4],[-4.6,2.4]].map(p=>T(p[0],p[1]));
     const pp=q=>q.map(p=>f1(p[0])+" "+f1(p[1])).join("L");
     return`<path d="M${pp(pts)}Z" ${sty(C.shoe)}/>`+(PASS==="f"?`<path d="M${pp(sole)}Z" style="fill:${C.sole}"/><path d="M${pp([[1,-5.4],[5.4,-3],[3.2,-1.2],[-.6,-3.4]].map(p=>T(p[0],p[1])))}Z" style="fill:#fff;opacity:.9"/>`:"")};
-  const leg=(h,k,a,near)=>G(()=>cap(h,k,7.4,5.2,near?C.pf:C.pb)+cap(k,a,4.8,2.9,near?C.sk:C.skb)+dot(k,5.1,near?C.pf:C.pb)+shoe(k,a,near));
-  const arm=(s,e,w,near)=>G(()=>cap(s,e,4.2,3.5,near?C.jf:C.jb)+cap(e,w,3.4,2.4,near?C.sf:C.sb)+dot(w,3.1,near?C.sf:C.sb));
+  const leg=(h,k,a,near)=>cap(h,k,7.4,5.2,near?C.pf:C.pb)+cap(k,a,5.1,2.9,near?C.sk:C.skb)+shoe(k,a,near);
+  const arm=(s,e,w,near)=>cap(s,e,4.2,3.5,near?C.jf:C.jb)+cap(e,w,3.5,2.4,near?C.sf:C.sb)+dot(w,3.1,near?C.sf:C.sb);
   const mid=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2];
   const gr=(id,a,b)=>`<linearGradient id="${id}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="${a}"/><stop offset=".58" stop-color="${a}"/><stop offset=".58" stop-color="${b}"/><stop offset="1" stop-color="${b}"/></linearGradient>`;
   let s=`<defs>${gr("gjf","#4d8cff","#2a5fc8")}${gr("gpf","#ffffff","#cdd5e6")}${gr("gsf","#ffd7b5","#eeaf86")}${gr("gsk","#3a5cb0","#22397a")}</defs>`;
@@ -2642,14 +2642,17 @@ function drawFigure(svg,pose,opt){
   if(opt.mode==="PITCHING")s+=`<ellipse cx="52" cy="140" rx="44" ry="3.6" style="fill:#c79b6a;opacity:.7"/><rect x="38" y="138.6" width="16" height="2.6" rx="1" style="fill:#fff;stroke:${C.ol}" stroke-width=".5"/>`;
   s+=`<ellipse cx="50" cy="141.4" rx="30" ry="2" style="fill:#000;opacity:.12"/>`;
   if(opt.mark)s+=opt.mark;
-  /* 뒤쪽 팔·다리 */
+  /* 몸 전체를 하나의 윤곽으로: 윤곽을 먼저 모두 깔고, 그 위에 색을 순서대로 칠해요 */
+  const sw=Math.hypot(J.sf[0]-J.sb[0],J.sf[1]-J.sb[1]),tw=Math.max(6.6,sw/2+2.2),top=[(J.sf[0]+J.sb[0])/2,(J.sf[1]+J.sb[1])/2-1];
+  const torsoP=()=>cap(top,J.hp,tw+.6,6.4,C.jf);
+  PASS="o";s+=arm(J.sb,J.eb,J.wb,false)+leg(J.hp,J.kb,J.ab,false)+torsoP()+leg(J.hp,J.kf,J.af,true)+arm(J.sf,J.ef,J.wf,true)+cap(J.nk,[J.hd[0],J.hd[1]+4],3.4,3.3,C.sf);PASS="f";
   s+=arm(J.sb,J.eb,J.wb,false);
   if(opt.mode==="PITCHING"){const u=unit(J.eb,J.wb),g=along(J.wb,u,3.6);
     s+=`<ellipse cx="${f1(g[0])}" cy="${f1(g[1])}" rx="5.6" ry="5" transform="rotate(${f1(Math.atan2(u[1],u[0])*57.3)} ${f1(g[0])} ${f1(g[1])})" style="fill:${C.gloveb};stroke:${C.ol}" stroke-width="1.5"/>`}
   s+=leg(J.hp,J.kb,J.ab,false);
   /* 몸통: 옆모습이면 얇게, 어깨가 벌어진(정면) 자세면 넓게 */
-  const sw=Math.hypot(J.sf[0]-J.sb[0],J.sf[1]-J.sb[1]),tw=Math.max(6.6,sw/2+2.2),top=[(J.sf[0]+J.sb[0])/2,(J.sf[1]+J.sb[1])/2-1];
-  s+=G(()=>cap(top,J.hp,tw+.6,6.4,C.jf)+dot(J.hp,6.9,C.pf));
+
+  s+=torsoP();
   /* 벨트 */
   const su=unit(top,J.hp),nx=[-su[1],su[0]],bp=along(J.hp,su,-3.4);
   s+=`<line x1="${f1(bp[0]-nx[0]*6.2)}" y1="${f1(bp[1]-nx[1]*6.2)}" x2="${f1(bp[0]+nx[0]*6.2)}" y2="${f1(bp[1]+nx[1]*6.2)}" style="stroke:${C.sk}" stroke-width="2.2" stroke-linecap="round"/>`;
@@ -2657,7 +2660,7 @@ function drawFigure(svg,pose,opt){
   s+=leg(J.hp,J.kf,J.af,true);
   /* 목·머리 */
   const hd=J.hd;
-  s+=G(()=>cap(J.nk,[hd[0],hd[1]+4],3.4,3.3,C.sf));
+  s+=cap(J.nk,[hd[0],hd[1]+4],3.4,3.3,C.sf);
   s+=`<g transform="translate(${f1(hd[0])} ${f1(hd[1])}) scale(1.32) translate(${f1(-hd[0])} ${f1(-hd[1])})">`;
   s+=`<path d="M${f1(hd[0]-6.6)} ${f1(hd[1]-3)}L${f1(hd[0]-12.2)} ${f1(hd[1]-.5)}L${f1(hd[0]-8)} ${f1(hd[1]+1.6)}L${f1(hd[0]-11)} ${f1(hd[1]+4.4)}L${f1(hd[0]-5.4)} ${f1(hd[1]+4.2)}Z" style="fill:#2b1d16;stroke:${C.ol}" stroke-width="1" stroke-linejoin="round"/>`;
   s+=`<ellipse cx="${f1(hd[0])}" cy="${f1(hd[1])}" rx="7" ry="8.4" style="fill:${C.sf};stroke:${C.ol}" stroke-width="1.5"/>`;
