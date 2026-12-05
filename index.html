@@ -1285,6 +1285,7 @@ function renderResult(complete){
     const hm=median(an.swings.map(s=>s.snap&&s.snap.headMove).filter(v=>v!=null)),fd=an.swings.map(s=>s.snap&&s.snap.ftDone).filter(v=>v!=null),fr=fd.length?fd.filter(Boolean).length/fd.length:null;
     if(hm!=null)rows.push(["머리 고정(준비→콘택트)",`${Math.round(hm*100)}%`,"≤ 25%",severity(hm,.25,.5)]);
     else rows.push(["머리 이동(콘택트)",M.head==null?null:`${Math.round(M.head*100)}%`,"코칭 참고",null]);
+    {const sh=median(an.swings.map(s=>s.snap&&s.snap.shift).filter(v=>v!=null));rows.push(["앞다리 체중이동(콘택트)",sh==null?null:`${Math.round(clamp(sh,0,1)*100)}%`,"≥ 50% (앞발 쪽)",sh==null?null:severity(sh,.5,.25)])}
     rows.push(["팔로스루 완성",fr==null?null:`${fd.filter(Boolean).length}/${fd.length}회`,"손이 어깨 높이까지",fr==null?null:fr>=.7?0:fr>=.4?.4:.8])}
   if(state.mode==="PITCHING"&&+state.dist>0){const sp=(state.throws||[]).filter(x=>x.kmh).map(x=>x.kmh);
     rows.push(["평균 구속(추정)",sp.length?`${Math.round(median(sp))}km/h`:null,sp.length?`최고 ${Math.round(Math.max(...sp))}`:"참고용",null])}
@@ -1297,7 +1298,7 @@ function renderResult(complete){
   const g=$("rSwings");g.innerHTML="";
   if(!an.swings.length)g.innerHTML=`<p class="muted" style="grid-column:1/-1">감지된 동작이 없어요.</p>`;
   an.swings.forEach(s=>{const[lv,k]=swingLevel(s);const d=document.createElement("div");d.className="sw";d.id="sw"+s.n;
-    d.innerHTML=`${s.thumb?`<img alt="동작 ${s.n} 장면" data-th="${s.thumb._th||""}" src="${s.thumb.toDataURL("image/jpeg",.8)}">`:""}<div class="meta"><div class="row"><b class="num">#${s.n} · ${fmt1(s.peakT)}</b><span class="pill" style="background:var(--${k})">${lv}</span></div><span class="muted">${s.flags.map(f=>COMP_LABEL[f]).join(", ")||"주의 항목 없음"}</span>${s.kmh?`<span class="num" style="font-weight:600">구속 약 ${Math.round(s.kmh)}km/h</span>`:""}${s.snap&&s.snap.abd!=null?`<span class="muted" style="font-size:.76rem">어깨 각도 ${Math.round(s.snap.abd)}°</span>`:""}${s.snap&&(s.snap.headMove!=null||s.snap.ftDone!=null)?`<span class="muted" style="font-size:.76rem">${[s.snap.headMove!=null?`머리 이동 ${Math.round(s.snap.headMove*100)}%`:"",s.snap.ftDone!=null?(s.snap.ftDone?"팔로스루 완성":"팔로스루 짧음"):""].filter(Boolean).join(" · ")}</span>`:""}${s.preJudge?`<span class="muted" style="font-size:.74rem">공 놓기 직전 장면으로 판정</span>`:""}<span class="muted" style="font-size:.74rem">측정 신뢰도 ${swingQ(s)}</span>${s.phases&&s.phases.some(p=>p.thumb)?`<button type="button" class="phbtn">단계별 사진 보기 ▾</button>`:""}</div>`;
+    d.innerHTML=`${s.thumb?`<img alt="동작 ${s.n} 장면" data-th="${s.thumb._th||""}" src="${s.thumb.toDataURL("image/jpeg",.8)}">`:""}<div class="meta"><div class="row"><b class="num">#${s.n} · ${fmt1(s.peakT)}</b><span class="pill" style="background:var(--${k})">${lv}</span></div><span class="muted">${s.flags.map(f=>COMP_LABEL[f]).join(", ")||"주의 항목 없음"}</span>${s.kmh?`<span class="num" style="font-weight:600">구속 약 ${Math.round(s.kmh)}km/h</span>`:""}${s.snap&&s.snap.abd!=null?`<span class="muted" style="font-size:.76rem">어깨 각도 ${Math.round(s.snap.abd)}°</span>`:""}${s.snap&&(s.snap.headMove!=null||s.snap.ftDone!=null||s.snap.shift!=null)?`<span class="muted" style="font-size:.76rem">${[s.snap.shift!=null?`앞다리 체중 ${Math.round(clamp(s.snap.shift,0,1)*100)}%`:"",s.snap.headMove!=null?`머리 이동 ${Math.round(s.snap.headMove*100)}%`:"",s.snap.ftDone!=null?(s.snap.ftDone?"팔로스루 완성":"팔로스루 짧음"):""].filter(Boolean).join(" · ")}</span>`:""}${s.preJudge?`<span class="muted" style="font-size:.74rem">공 놓기 직전 장면으로 판정</span>`:""}<span class="muted" style="font-size:.74rem">측정 신뢰도 ${swingQ(s)}</span>${s.phases&&s.phases.some(p=>p.thumb)?`<button type="button" class="phbtn">단계별 사진 보기 ▾</button>`:""}</div>`;
     if(s.phases&&s.phases.some(p=>p.thumb)){const ph=document.createElement("div");ph.className="ph";
       ph.innerHTML=s.phases.map(p=>`<figure>${p.thumb?`<img alt="${p.l}" data-th="${p.thumb._th||""}" src="${p.thumb.toDataURL("image/jpeg",.75)}">`:`<div class="none">장면을<br>못 찾음</div>`}<figcaption>${p.l}</figcaption></figure>`).join("");
       d.insertBefore(ph,d.querySelector(".meta"));
@@ -1844,6 +1845,9 @@ async function makePhases(an){
          점검 ② 팔로스루 완성: 공을 친 뒤 손이 어깨 높이 이상까지 끝까지 돌아갔는지 */
       const cq=near(tc,tc-.1,tc+.1);s.snap=s.snap||{};
       if(st&&cq&&st.kp[0][2]>=.3&&cq.kp[0][2]>=.3)s.snap.headMove=Math.hypot(cq.kp[0][0]-st.kp[0][0],cq.kp[0][1]-st.kp[0][1])/T(st.kp);
+      /* 점검 ③ 앞다리 체중이동: 엉덩이 중심이 뒷발(0)~앞발(1) 사이 어디에 있는지. 3D 직선 위 비율은 투영해도 유지돼서 비스듬한 각도에서도 재지만, 두 발이 가로로 충분히 벌어진 장면만 사용 */
+      {const fa=SIDE[state.hand==="R"?"L":"R"].an,ba=SIDE[state.hand].an,rt=(a,b)=>{const v=[];for(const q of PL){if(q.t<a||q.t>b||!okT(q.kp))continue;const k=q.kp;if(k[11][2]<.3||k[12][2]<.3||k[fa][2]<.3||k[ba][2]<.3)continue;const sp=k[fa][0]-k[ba][0];if(Math.abs(sp)<.3*T(k))continue;v.push(((k[11][0]+k[12][0])/2-k[ba][0])/sp)}return v.length>=2?median(v):null};
+        const c0=rt(s.start-1,s.start-.1),c1=rt(tc-.2,tc+.2);if(c1!=null){s.snap.shift=clamp(c1,-.5,1.5);s.snap.shift0=c0==null?null:clamp(c0,-.5,1.5)}}
       s.snap.ftDone=ft?fv>=-.2:null;   /* 손목이 어깨 높이 근처(몸통 길이의 20% 아래)까지 오면 완성 */
       if(!ft)ft=near(tc+.4,tc+.15,tc+.8);
       s.phases=[];
@@ -2061,7 +2065,7 @@ async function recordClips(an){
       await new Promise(r=>{const t0=performance.now(),lim=(b-a)*1000+4000;const step=()=>{paint();if(vid.currentTime>=b||vid.paused&&vid.currentTime>=b-.05||performance.now()-t0>lim){r();return}requestAnimationFrame(step)};requestAnimationFrame(step)});
       vid.pause();mr.stop();await done;
       if(chunks.length){const sc=k;out.push({n:s.n,blob:new Blob(chunks,{type:(mt||"video/webm").split(";")[0]}),meta:{n:s.n,mode:state.mode,hand:state.hand,thS:s.thS?(s.thS===SIDE.L?"L":"R"):null,
-        flags:s.flags||[],snap:s.snap?{abd:s.snap.abd,elbowH:s.snap.elbowH,tilt:s.snap.tilt,headMove:s.snap.headMove,ftDone:s.snap.ftDone}:{},
+        flags:s.flags||[],snap:s.snap?{abd:s.snap.abd,elbowH:s.snap.elbowH,tilt:s.snap.tilt,headMove:s.snap.headMove,ftDone:s.snap.ftDone,shift:s.snap.shift}:{},
         lv:swingLevel(s)[0],name:state.player,date:new Date().toLocaleDateString("ko-KR"),
         phases:(s.phases||[]).map(p=>({l:p.l,t:p.t==null?null:+(p.t-a).toFixed(3)})),cw:CW,ch:CH,dur:+(b-a).toFixed(3),
         PL:PL.map(q=>({t:+(q.t-a).toFixed(3),kp:q.kp.map(p=>[+((p[0]-x)*sc).toFixed(1),+((p[1]-y)*sc).toFixed(1),+p[2].toFixed(2)]),box:[0,0,CW,CH]}))}})}
@@ -2466,6 +2470,10 @@ const COACH={
       goodT:v=>`콘택트 순간까지 머리가 안정적이에요 (준비 자세 대비 ${Math.round(v*100)}% 이동).`,
       why:v=>`콘택트 순간 머리가 준비 자세보다 몸통 길이의 ${Math.round(v*100)}%만큼 움직였어요. 머리가 움직이면 공을 보는 눈도 흔들려 정확하게 맞히기 어려워요.`,
       drills:["티배팅에서 공이 맞는 순간까지 공을 보고, 친 뒤에도 티를 0.5초 더 바라보세요.","거울 앞에서 천천히 스윙하며 머리 위치가 그대로인지 확인하세요."]},
+    {k:"shift",name:"앞다리 체중이동",title:"체중을 앞다리에 실어 치기",fmt:v=>`${Math.round(clamp(v,0,1)*100)}%`,get:s=>s.snap.shift,dir:1,good:.5,ok:.25,
+      goodT:v=>`콘택트 순간 체중이 앞다리 쪽으로 잘 실려요 (뒷발~앞발 사이 ${Math.round(clamp(v,0,1)*100)}%).`,
+      why:v=>`콘택트 순간 엉덩이 중심이 뒷발에서 앞발까지 거리의 ${Math.round(clamp(v,0,1)*100)}% 지점에 머물렀어요. 체중이 뒤에 남으면 몸이 젖혀지고 배트에 힘이 실리지 않아요. (카메라 각도와 오른손/왼손 설정에 따라 오차가 있는 추정값이에요.)`,
+      drills:["앞발을 내딛은 뒤 앞무릎 위로 골반이 오게 하고, 콘택트 때 뒤꿈치가 들리며 뒷발 앞쪽으로 돌아나가는지 확인하세요.","티배팅에서 스윙 끝에 앞발 한 다리로 2초 서서 균형을 잡는 '피니시 정지'를 해보세요.","스윙 전 체중을 뒷발에 싣고(로드) → 앞발을 딛으며 앞다리로 옮기는 동작을 느리게 10회 반복하세요."]},
     {k:"tilt",name:"몸통 기울기",title:"몸통 균형 잡고 회전하기",fmt:v=>`${Math.round(v)}°`,get:s=>s.snap.tilt,dir:-1,good:8,ok:12,
       goodT:v=>`콘택트 순간 몸통이 곧게 서 있어요 (${Math.round(v)}°).`,
       why:v=>`콘택트 순간 몸통이 옆으로 ${Math.round(v)}° 기울었어요. 기울어진 채 회전하면 허리에 부담이 가고 스윙 궤도도 흔들려요.`,
@@ -2782,7 +2790,8 @@ const CMP={
     {l:"보폭",sub:"키 대비",get:s=>s.ext&&s.ext.stride_max!=null?s.ext.stride_max:null,min:30,max:150,lo:70,hi:110,pro:[78,86],fmt:v=>Math.round(v)+"%"}],
   BATTING:[
     {l:"몸통 기울기",sub:"콘택트 때 좌우 (작을수록 안정)",get:s=>s.snap&&s.snap.tilt!=null?s.snap.tilt:null,min:0,max:50,lo:0,hi:12,fmt:v=>Math.round(v)+"°"},
-    {l:"머리 고정",sub:"준비 → 콘택트 머리 이동 (작을수록 좋아요)",get:s=>s.snap&&s.snap.headMove!=null?s.snap.headMove*100:null,min:0,max:100,lo:0,hi:25,fmt:v=>Math.round(v)+"%"}]
+    {l:"머리 고정",sub:"준비 → 콘택트 머리 이동 (작을수록 좋아요)",get:s=>s.snap&&s.snap.headMove!=null?s.snap.headMove*100:null,min:0,max:100,lo:0,hi:25,fmt:v=>Math.round(v)+"%"},
+    {l:"앞다리 체중이동",sub:"콘택트 때 0%=뒷발 · 100%=앞발 (클수록 앞발에 실려요)",get:s=>s.snap&&s.snap.shift!=null?clamp(s.snap.shift,0,1)*100:null,min:0,max:100,lo:50,hi:100,fmt:v=>Math.round(v)+"%"}]
 };
 function renderCompare(an,S){
   const box=$("cmpList"),card=$("cmpCard");if(!box||!card)return;
