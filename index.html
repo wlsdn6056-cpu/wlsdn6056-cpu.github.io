@@ -1114,7 +1114,7 @@ document.querySelectorAll("#rTabs button").forEach(b=>b.addEventListener("click"
 function renderHomeSum(){try{renderArmHome()}catch{}const el=$("homeSum");if(!el)return;const l=(typeof sessions==="function"&&state.pid)?sessions(state.pid).filter(x=>x.avg!=null):[];
   if(!l.length){el.hidden=true;return}const r=l[l.length-1],k=r.lvKey||"idle";
   el.hidden=false;el.innerHTML=`<div class="hv num" style="color:var(--${k})">${Math.round(r.avg)}%</div><div style="min-width:0"><b>최근 분석 · ${r.lv||""}</b><div class="muted" style="font-size:.84rem">${fmtDate(r.ts)} · ${r.mode==="BATTING"?"타격":"투구·송구"} · 부하 지수</div></div>`}
-function show(view){for(const v of["home","pick","scan","result","log","history","guide"])$("v-"+v).hidden=v!==view;setTab(view);window.scrollTo(0,0);if(view==="home")try{renderHomeSum()}catch{}}
+function show(view){for(const v of["home","pick","scan","result","log","history","guide"]){const e=$("v-"+v);e.hidden=v!==view;e.inert=v!==view}setTab(view);window.scrollTo(0,0);if(view==="home")try{renderHomeSum()}catch{}}
 function setStatus(text,cls){const c=$("status");c.className="chip "+(cls||"");c.lastElementChild.textContent=text}
 
 /* --- 설정 기억 --- */
@@ -1152,7 +1152,7 @@ async function loadModel(){
     try{model=await tf.loadGraphModel("model/model.json",{fetchFunc:pf})}
     catch(err){console.warn("진행률 없이 다시 불러오기",err);model=await tf.loadGraphModel("model/model.json")}
     setStatus("AI 준비 마무리 중…","");window.splashProgress&&window.splashProgress(1,"AI 준비 마무리 중…");await new Promise(r=>setTimeout(r,60));
-    for(const S of[256,320]){const z=tf.zeros([1,S,S,3],"int32");const o=model.execute(z);o.dataSync();o.dispose();z.dispose()}
+    await tf.nextFrame();{const z=tf.zeros([1,256,256,3],"int32");const o=model.execute(z);await o.data();o.dispose();z.dispose()}await tf.nextFrame();
     setStatus("AI 준비됨","ok");
   }catch(e){console.error(e);setStatus("AI 불러오기 실패","err");
     $("homeErr").hidden=false;$("homeErr").textContent="AI 모델을 불러오지 못했어요. Chrome이나 Safari 브라우저에서 열어 주세요. (카카오톡·인스타그램 같은 앱 안 브라우저에서는 AI가 안 켜질 수 있어요.) 그래도 안 되면 인터넷 연결을 확인하고 새로고침해 주세요.";}
@@ -1168,7 +1168,6 @@ setStatus("AI 대기 중 · 영상을 고르면 켜져요","");
 setTimeout(()=>{try{fetch("model/model.json").then(r=>r.json()).then(j=>(j.weightsManifest||[]).flatMap(g=>g.paths).forEach(p=>fetch("model/"+p).catch(()=>{}))).catch(()=>{})}catch{}},3000);
 /* 인트로·자막 화면처럼 사람이 없는 장면을 건너뛰고, 선수가 처음 나오는 장면을 찾는다 */
 async function autoFind(){
-  await startModel();if(!model)return 0;
   const dur=vid.duration||0,pts=[0,0.5];for(let t=1;t<Math.min(dur,40);t+=1)pts.push(t);
   const mySt=state;
   for(const t of pts){
@@ -1201,8 +1200,9 @@ const inCan=document.createElement("canvas"),inCtx=inCan.getContext("2d",{willRe
 const PERF={seek:0,ai:0};   /* 단계별 시간 재기 (결과 화면에 표시) */
 async function infer(){
   const t0=performance.now();
+  if(!model){await startModel();if(!model)throw new Error("AI 모델을 쓸 수 없어요")}   /* 캐시에 없는 장면을 처음 읽을 때만 AI를 켠다 */
   const out=tf.tidy(()=>model.execute(tf.expandDims(tf.browser.fromPixels(inCan),0)));
-  const a=out.arraySync();out.dispose();PERF.ai+=performance.now()-t0;return a[0];
+  const a=await out.array();out.dispose();PERF.ai+=performance.now()-t0;return a[0];
 }
 function people(rows,map){return rows.filter(r=>r[55]>0.2).map(r=>decodeRow(r,map))}
 /* 그물망 뒤 선수는 큰 해상도에서 격자가 또렷해져 오히려 못 찾는다.
@@ -1398,7 +1398,6 @@ async function pickAt(r){
   await seekTo(Math.max(0,t));
   state.pickT=vid.currentTime;state.cands=[];state.sel=null;
   const s=drawFrame($("pickCan"));
-  if(!model){$("pickMsg").textContent="AI를 준비하는 중이에요. 잠시 후 다시 움직여 주세요.";pickBusy=false;return}
   state.cands=(await detectFull()).filter(p=>(p.box[3]-p.box[1])>vid.videoHeight*.06);
   if(state.cands.length===1)state.sel=0;
   drawPick();pickBusy=false;
@@ -1418,7 +1417,7 @@ function drawPick(){
 }
 $("pickT").addEventListener("input",e=>pickAt(+e.target.value));
 $("pickCan").addEventListener("click",async e=>{
-  if(pickBusy||!model)return;state.cands=state.cands||[];
+  if(pickBusy)return;state.cands=state.cands||[];
   const r=e.currentTarget.getBoundingClientRect();
   const x=(e.clientX-r.left)/r.width*vid.videoWidth,y=(e.clientY-r.top)/r.height*vid.videoHeight;
   let best=null,bd=1e9;state.cands.forEach((p,i)=>{const b=p.box,pad=(b[3]-b[1])*.15;
