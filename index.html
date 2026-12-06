@@ -2983,12 +2983,13 @@ function coachText(C,S){
 /* 포즈는 관절 '각도'로 만들어요. 팔다리 길이가 항상 일정해서 움직임이 자연스러워요.
    Q(골반x, 몸통기울기, 머리기울기, 어깨폭, [던지는팔 위·아래, 글러브팔 위·아래], [축발 허벅지·정강이, 앞발 허벅지·정강이])
    각도는 '아래쪽=0°, 앞(오른쪽)=+'로 재요. 몸통은 '위쪽=0°, 앞으로 숙이면 +' */
-const JN=["hd","nk","sf","sb","ef","eb","wf","wb","hp","kf","kb","af","ab"];
+const JN=["hd","nk","sf","sb","ef","eb","wf","wb","hp","kf","kb","af","ab","tf","tb"];
 const D2R=Math.PI/180,LEN={ua:22,la:18,th:32,sh:31,tr:40,hd:11.6};
-const Q=(hx,tor,hd,sw,a,l,b)=>[hx,tor,hd,sw,...a,...l,...(b||[0,0,999,0])];
+const Q=(hx,tor,hd,sw,a,l,b,pw)=>[hx,tor,hd,sw,...a,...l,...(b||[0,0,999,0]),pw||0];
 const dv=a=>[Math.sin(a*D2R),Math.cos(a*D2R)];
+const unit2=(a,b)=>{const dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy)||1;return[dx/L,dy/L]};
 function solve(q){
-  const[hx,tor,hdA,sw,ua,la,ub,lb,tF,sF,tB,sB,be,bp,gx,gy]=q,o={};
+  const[hx,tor,hdA,sw,ua,la,ub,lb,tF,sF,tB,sB,be,bp,gx,gy,pw]=q,o={};
   const tu=[Math.sin(tor*D2R),-Math.cos(tor*D2R)],px=[Math.cos(tor*D2R),Math.sin(tor*D2R)];
   const hp=[hx,0],nk=[hx+tu[0]*LEN.tr,tu[1]*LEN.tr],bs=[nk[0]-tu[0]*3,nk[1]-tu[1]*3];
   const add=(p,v,k)=>[p[0]+v[0]*k,p[1]+v[1]*k];
@@ -3000,12 +3001,15 @@ function solve(q){
       const c1=[s[0]+u[0]*a_-u[1]*h,s[1]+u[1]*a_+u[0]*h],c2=[s[0]+u[0]*a_+u[1]*h,s[1]+u[1]*a_-u[0]*h],e=c1[1]>c2[1]?c1:c2;
       return[e,[s[0]+u[0]*d,s[1]+u[1]*d]]};
     const rf=reach(o.sf),rb=reach(o.sb);o.ef=rf[0];o.wf=[rf[1][0]+1.2,rf[1][1]+.6];o.eb=rb[0];o.wb=[rb[1][0]-1.2,rb[1][1]-.6];o.bat=[be,bp]}
-  o.kf=add(hp,dv(tF),LEN.th);o.af=add(o.kf,dv(sF),LEN.sh);
-  o.kb=add(hp,dv(tB),LEN.th);o.ab=add(o.kb,dv(sB),LEN.sh);
+  o.kf=add([hp[0]+pw,0],dv(tF),LEN.th);o.af=add(o.kf,dv(sF),LEN.sh);
+  o.kb=add([hp[0]-pw,0],dv(tB),LEN.th);o.ab=add(o.kb,dv(sB),LEN.sh);
+  /* 발: 정강이가 뒤로 많이 누우면(뒷발) 뒤꿈치가 들리고 발끝만 땅에 닿아요 */
+  const toe=(k,a,sA)=>{const u=unit2(k,a),r=[u[1],-u[0]],w=Math.max(0,Math.min(1,(-sA-20)/40)),v=[(1-w)+r[0]*w,r[1]*w],n=Math.hypot(v[0],v[1])||1;return[a[0]+v[0]/n*9,a[1]+v[1]/n*9]};
+  o.tf=toe(o.kf,o.af,sF);o.tb=toe(o.kb,o.ab,sB);
   const hu=[Math.sin((tor+hdA)*D2R),-Math.cos((tor+hdA)*D2R)];o.hd=add(nk,hu,LEN.hd);
-  const dy=138-Math.max(o.af[1],o.ab[1]);   /* 발이 바닥에 닿도록 */
+  const dy=138-Math.max(o.af[1],o.ab[1],o.tf[1]-1.2,o.tb[1]-1.2);   /* 발이 바닥에 닿도록 */
   JN.forEach(n=>{o[n]=[o[n][0],o[n][1]+dy]});return o}
-const NQ=16;
+const NQ=17;
 function lerpQ(a,b,t){return a.map((v,i)=>v+(b[i]-v)*t)}
 function cr(p0,p1,p2,p3,u){const u2=u*u,u3=u2*u;return .5*((2*p1)+(-p0+p2)*u+(2*p0-5*p1+4*p2-p3)*u2+(-p0+3*p1-3*p2+p3)*u3)}
 /* cubic-bezier 이징: 릴리스 쪽은 가속(in)·감속(out)으로 빠르게, 준비/마무리는 부드럽게(io) */
@@ -3026,13 +3030,13 @@ function poseAt(keys,t){
   return solve(q)}
 const POSE={
   /* 투구 전체 동작: 세트 → 다리 들기 → 내딛기 → 팔 젖히기 → 던지기 → 마무리 */
-  set:   Q(46, 2,  0,2,[ 8,  95,  6,  88],[  0,  0, -3,  0]),
-  lift:  Q(44,-4,  0,2,[10, 100,  8,  92],[  2,  0, 86, -8]),
-  brk:   Q(50, 6,  0,2,[-28,-22, 75,  85],[-16, -8, 44, 18]),
-  cock:  Q(52, 6,  0,2,[-85,-165,85,  75],[-40,-14, 42,  6]),
-  rel:   Q(52,36,-24,2,[-235,-210,15, 110],[-30,-60, 40,  8]),
-  fol:   Q(54,46,-30,2,[-285,-320,-15, 70],[-40,-74, 38,  6]),
-  setb:  Q(46, 2,  0,2,[-352,-265, 6,  88],[  0,  0, -3,  0]),
+  set:   Q(30, 2,  0,2,[ 8,  95,  6,  88],[  0,  0, -3,  0]),
+  lift:  Q(30,-4,  0,2,[10, 100,  8,  92],[  2,  0, 86, -8]),
+  brk:   Q(46, 6,  0,4,[-28,-22, 75,  85],[-22, -8, 60, 22],null,2),
+  cock:  Q(80, 2,  0,9,[-85,-165,85,  75],[-50,-68, 66, 30],null,4),
+  rel:   Q(84,36,-24,5,[-235,-210,15, 110],[-56,-66, 68, 28],null,5),
+  fol:   Q(86,46,-30,3,[-285,-320,-15, 70],[-30,-100, 58, 36],null,3),
+  setb:  Q(30, 2,  0,2,[-352,-265, 6,  88],[  0,  0, -3,  0]),
   /* 수건 드릴: 발은 고정, 팔만 */
   tw0:   Q(46, 2,  0,2,[ 8,  95,  6,  88],[-26, -8, 28,  8]),
   tw0b:  Q(46, 2,  0,2,[-352,-265, 6,  88],[-26, -8, 28,  8]),
@@ -3056,11 +3060,14 @@ const POSE={
 POSE.rtm=lerpQ(POSE.rt1,POSE.rt2,.5);
 function drawFigure(svg,J,opt){
   opt=opt||{};const f1=n=>n.toFixed(1);
-  /* 모션캡처 분석 화면 같은 인체 실루엣: 외곽선·얼굴 없이 단색 캡슐, 앞쪽은 진하게·뒤쪽은 연하게 */
-  const CF="var(--fF)",CT="var(--fT)",CB="var(--fB)",HALO=`stroke="var(--bg)" stroke-width="1.1" stroke-linejoin="round"`;
+  /* 모션캡처 분석 화면 같은 인체 실루엣: 외곽선·얼굴·관절 표시 없이 굵기가 변하는 하나의 매끈한 실루엣. 앞쪽은 진하게·뒤쪽은 연하게 */
+  const CF="var(--fF)",CT="var(--fT)",CB="var(--fB)";
   const P2=(a,r,ang)=>[a[0]+r*Math.cos(ang),a[1]+r*Math.sin(ang)];
-  const cap=(a,b,r1,r2,fill)=>{
-    const dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy),th=Math.atan2(dy,dx),st=`style="fill:${fill}" ${HALO}`;
+  /* 한 덩어리로 그리기: 먼저 배경색 테두리(분리선)를 깔고, 그 위에 색만 칠해서 안쪽 이음매가 없게 해요 */
+  const G=fn=>fn(1)+fn(0);
+  const cap=(a,b,r1,r2,fill,h)=>{
+    const st=h?`style="fill:var(--bg);stroke:var(--bg)" stroke-width="2.4" stroke-linejoin="round"`:`style="fill:${fill}"`;
+    const dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy),th=Math.atan2(dy,dx);
     if(L<Math.abs(r1-r2)+.2){const big=r1>=r2?[a,r1]:[b,r2];return`<circle cx="${f1(big[0][0])}" cy="${f1(big[0][1])}" r="${big[1]}" ${st}/>`}
     const c=Math.acos((r1-r2)/L),a1=th+c,a2=th-c;
     const p1=P2(a,r1,a1),q1=P2(b,r2,a1),q2=P2(b,r2,a2),p2=P2(a,r1,a2);
@@ -3068,39 +3075,41 @@ function drawFigure(svg,J,opt){
     return`<path d="M${f1(p1[0])} ${f1(p1[1])}L${f1(q1[0])} ${f1(q1[1])}A${r2} ${r2} 0 ${lgB} 0 ${f1(q2[0])} ${f1(q2[1])}L${f1(p2[0])} ${f1(p2[1])}A${r1} ${r1} 0 ${lgA} 0 ${f1(p1[0])} ${f1(p1[1])}Z" ${st}/>`};
   const unit=(a,b)=>{const dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy)||1;return[dx/L,dy/L]};
   const along=(a,u,d)=>[a[0]+u[0]*d,a[1]+u[1]*d];
-  const jt=(p,r,o)=>`<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="${r}" style="fill:var(--fJ)" opacity="${o}"/>`;
-  const foot=(a,col)=>cap(a,[a[0]+9,a[1]+2.6],2.9,1.7,col);
-  const leg=(h,k,a,near)=>cap(h,k,6.6,4.2,near?CF:CB)+cap(k,a,4.2,2.5,near?CF:CB)+foot(a,near?CF:CB);
-  const arm=(s,e,w,near)=>{const u=unit(e,w);return cap(s,e,4.5,3.4,near?CF:CB)+cap(e,w,3.4,2.2,near?CF:CB)+cap(w,along(w,u,5.2),2.2,1.8,near?CF:CB)};
-  const joints=(s,e,w,k,near)=>{const o=near?.9:.5,r=near?1.9:1.5;return jt(s,r,o)+jt(e,r,o)+jt(w,r,o)+(k?jt(k,r,o):"")};
+  /* 다리: 허벅지(굵게) → 무릎 → 종아리 → 발목(가늘게) → 발 */
+  const leg=(h,k,a,t,col)=>G(x=>cap(h,k,7.6,4.7,col,x)+cap(k,a,4.7,2.6,col,x)+cap(a,t,2.8,1.6,col,x));
+  /* 팔: 어깨(굵게) → 팔꿈치 → 손목(가늘게) → 손 */
+  const arm=(s,e,w,col)=>{const u=unit(e,w),hd=along(w,u,5.4);return G(x=>cap(s,e,5.2,3.7,col,x)+cap(e,w,3.7,2.3,col,x)+cap(w,hd,2.3,1.7,col,x))};
   let s=`<defs><filter id="fglow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="2.2"/></filter></defs>`;
-  s+=`<line x1="-4" y1="140.6" x2="118" y2="140.6" style="stroke:var(--fG)" stroke-width="1.2" stroke-linecap="round"/>`;
-  if(opt.mode==="PITCHING")s+=`<line x1="38" y1="140.6" x2="54" y2="140.6" style="stroke:var(--fB)" stroke-width="2.6" stroke-linecap="round"/>`;
+  s+=`<line x1="-14" y1="140.6" x2="150" y2="140.6" style="stroke:var(--fG)" stroke-width="1.2" stroke-linecap="round"/>`;
+  if(opt.mode==="PITCHING")s+=`<line x1="22" y1="140.6" x2="40" y2="140.6" style="stroke:var(--fB)" stroke-width="2.6" stroke-linecap="round"/>`;
   if(opt.mark)s+=opt.mark;
-  const sw=Math.hypot(J.sf[0]-J.sb[0],J.sf[1]-J.sb[1]),tw=Math.max(6,sw/2+1.8),top=[(J.sf[0]+J.sb[0])/2,(J.sf[1]+J.sb[1])/2-1];
-  /* 뒤쪽(연한) → 몸통 → 앞쪽(진한) 순서로 겹쳐 그려요 */
-  s+=arm(J.sb,J.eb,J.wb,false)+leg(J.hp,J.kb,J.ab,false);
-  if(opt.mode==="PITCHING"){const g=along(J.wb,unit(J.eb,J.wb),5.4);s+=`<circle cx="${f1(g[0])}" cy="${f1(g[1])}" r="4.3" style="fill:${CT}" ${HALO}/>`}
-  s+=cap(top,J.hp,tw+.4,5.8,CT);
-  s+=leg(J.hp,J.kf,J.af,true);
-  s+=cap(J.nk,J.hd,2.8,2.6,CT)+`<ellipse cx="${f1(J.hd[0])}" cy="${f1(J.hd[1])}" rx="6.1" ry="7.4" style="fill:${CF}" ${HALO}/>`;
-  s+=arm(J.sf,J.ef,J.wf,true);
-  s+=joints(J.sb,J.eb,J.wb,J.kb,false)+jt(J.ab,1.2,.4)+joints(J.sf,J.ef,J.wf,J.kf,true)+jt(J.af,1.4,.8)+jt(J.hp,2.3,.95);
-  if(opt.hand){   /* 수건: 중력과 손의 움직임에 따라 늘어져요 */
-    let dx=0,dy=1;const T=opt.trail;
-    if(T&&T.length>2){const vx=J.wf[0]-T[2][0],vy=J.wf[1]-T[2][1],sp=Math.hypot(vx,vy);if(sp>1.5){const k=Math.min(1,sp/9);dx=-vx/sp*k;dy=-vy/sp*k+.75;const n=Math.hypot(dx,dy)||1;dx/=n;dy/=n}}
-    const u=[dx,dy],n=[-dy,dx],w0=along(J.wf,u,6),e=along(J.wf,u,22);
-    s+=`<path d="M${f1(w0[0]+n[0]*1.6)} ${f1(w0[1]+n[1]*1.6)}L${f1(e[0]+n[0]*4.4)} ${f1(e[1]+n[1]*4.4)}L${f1(e[0]-n[0]*4.4)} ${f1(e[1]-n[1]*4.4)}L${f1(w0[0]-n[0]*1.6)} ${f1(w0[1]-n[1]*1.6)}Z" style="fill:#94a3b8" opacity=".92"/>`;
+  const sw=Math.hypot(J.sf[0]-J.sb[0],J.sf[1]-J.sb[1]),tw=Math.max(6.2,sw/2+2),top=[(J.sf[0]+J.sb[0])/2,(J.sf[1]+J.sb[1])/2-1];
+  /* 뒤쪽(연한) → 몸통 → 앞쪽(진한) 순서 */
+  s+=arm(J.sb,J.eb,J.wb,CB)+leg(J.hp,J.kb,J.ab,J.tb,CB);
+  if(opt.mode==="PITCHING"){const g=along(J.wb,unit(J.eb,J.wb),5.6);s+=`<circle cx="${f1(g[0])}" cy="${f1(g[1])}" r="4.3" style="fill:${CT}"/>`}
+  s+=G(x=>cap(top,J.hp,tw+.6,6.4,CT,x)+cap(J.nk,J.hd,2.8,2.6,CT,x)+`<ellipse cx="${f1(J.hd[0])}" cy="${f1(J.hd[1])}" rx="6.1" ry="7.4" ${x?`style="fill:var(--bg);stroke:var(--bg)" stroke-width="2.4"`:`style="fill:${CF}"`}/>`);
+  s+=leg(J.hp,J.kf,J.af,J.tf,CF);
+  s+=arm(J.sf,J.ef,J.wf,CF);
+  if(opt.hand){   /* 수건: 손이 지나온 길을 따라 뒤로 휘어지는 곡선(베지어). 빨리 휘두르면 길게 뻗고, 느리면 아래로 늘어져요 */
+    const T=opt.trail||[],P0=along(J.wf,unit(J.ef,J.wf),6),LEN=24;
+    const hang=[P0,[P0[0],P0[1]+7],[P0[0]+.5,P0[1]+15],[P0[0]+1,P0[1]+LEN]];
+    let pts=hang;
+    if(T.length>8){const sp=Math.hypot(J.wf[0]-T[2][0],J.wf[1]-T[2][1]),w=Math.max(0,1-sp/7);   /* w=1: 늘어짐, 0: 손의 궤적 */
+      const at=i=>{const q=T[i];return[q[0]-J.wf[0],q[1]-J.wf[1]]},d3=at(8),L3=Math.hypot(d3[0],d3[1])||1,k=LEN/Math.max(L3,LEN*.55);
+      const trk=[P0,...[2,5,8].map(i=>{const d=at(i),f=i/8;return[P0[0]+d[0]*k,P0[1]+d[1]*k+f*5]})];   /* 중력으로 살짝 처지게 */
+      pts=trk.map((p,i)=>[p[0]*(1-w)+hang[i][0]*w,p[1]*(1-w)+hang[i][1]*w])}
+    const[a,b,c,d]=pts,dd=`M${f1(a[0])} ${f1(a[1])}C${f1(b[0])} ${f1(b[1])} ${f1(c[0])} ${f1(c[1])} ${f1(d[0])} ${f1(d[1])}`;
+    s+=`<path d="${dd}" fill="none" stroke="#94a3b8" stroke-width="5.2" stroke-linecap="round"/><path d="${dd}" fill="none" stroke="#cbd5e1" stroke-width="1.6" stroke-linecap="round" opacity=".8"/>`;
   }else if(opt.ball){   /* 공 */
     const b=along(J.wf,unit(J.ef,J.wf),8);
     s+=`<circle cx="${f1(b[0])}" cy="${f1(b[1])}" r="3.1" style="fill:#f1f5f9;stroke:#94a3b8" stroke-width=".7"/>`}
-  if(opt.trail&&opt.trail.length>1){const T=opt.trail;for(let i=0;i<T.length-1;i++){const a=i===0?J.wf:T[i-1],b=T[i];s+=`<line x1="${f1(a[0])}" y1="${f1(a[1])}" x2="${f1(b[0])}" y2="${f1(b[1])}" style="stroke:var(--accent)" stroke-opacity="${(.55*(1-i/T.length)).toFixed(2)}" stroke-width="${(3*(1-i/T.length)+.6).toFixed(1)}" stroke-linecap="round"/>`}}
+  if(opt.trail&&opt.trail.length>1){const T=opt.trail;for(let i=0;i<T.length-1;i++){const a=i===0?J.wf:T[i-1],b=T[i];s+=`<line x1="${f1(a[0])}" y1="${f1(a[1])}" x2="${f1(b[0])}" y2="${f1(b[1])}" style="stroke:var(--accent)" stroke-opacity="${(.5*(1-i/T.length)).toFixed(2)}" stroke-width="${(2.6*(1-i/T.length)+.5).toFixed(1)}" stroke-linecap="round"/>`}}
   if(opt.over)s+=opt.over(J);
   if(opt.guide)s+=opt.guide(J);
-  /* 강조 관절: 포인트 컬러로 은은하게 빛나요 (초록=좋은 자세, 빨강=신경 쓸 곳) */
+  /* 강조 부위: 포인트 컬러로 은은하게 빛나요 (초록=좋은 자세, 빨강=신경 쓸 곳) */
   if(opt.hl){const pul=1+.18*Math.sin(performance.now()/260);
     for(const h of opt.hl){const p=J[h[0]];if(!p)continue;const c=`var(--${h[1]==="r"?"alert":"good"})`;
-      s+=`<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="${f1(7.5*pul)}" style="fill:${c}" opacity=".5" filter="url(#fglow)"/><circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="3.6" style="fill:${c}" stroke="var(--fJ)" stroke-width=".9"/>`}}
+      s+=`<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="${f1(7.5*pul)}" style="fill:${c}" opacity=".5" filter="url(#fglow)"/><circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="3" style="fill:${c}"/>`}}
   svg.innerHTML=s}
 /* 보조선·배트·표시 */
 const LBL=(x,y,t)=>`<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="5.2" font-weight="600" text-anchor="middle" style="fill:#2f9e62">${t}</text>`;
@@ -3124,6 +3133,7 @@ function drawDrillFrame(svg,d,ph){
   if(d.trail){trail=[];for(let k=1;k<=10;k++){const q=ph-k*.013;if(q<0)break;trail.push(poseAt(d.keys,q).wf)}}
   const hl=d.hl?d.hl.map(h=>[h[0],typeof h[1]==="function"?h[1](J,ph):h[1]]):null;
   drawFigure(svg,J,{hand:d.hand,mark:d.mark,over:d.over,guide:d.guide,mode:d.mode,ball:d.ball,trail,hl})}
+const TAPEX=solve(POSE.cock).ab[0];
 const DRILLS=[
 {id:"towel",key:"elbowH",mode:"PITCHING",name:"수건 드릴",sub:"팔꿈치를 어깨 높이로",reps:"10회 × 2세트",secs:2.4,
     why:"공을 놓을 때 팔꿈치가 처지는 습관을 고쳐줘요. 공 대신 수건을 쥐면 팔에 부담 없이 올바른 팔 길을 몸에 익힐 수 있어요.",
@@ -3135,14 +3145,14 @@ const DRILLS=[
     why:"앞발을 딛고 나서 무릎이 무너지면 힘이 빠져서 팔로만 던지게 돼요. 착지 자세에서 멈추면 앞다리로 버티는 감각이 생겨요.",
     need:"마운드나 평평한 바닥, 바닥에 붙일 테이프",
     steps:["천천히 다리를 들어 올린 뒤 앞발을 내딛어요.","앞발이 땅에 닿으면 그 자세 그대로 2초 동안 멈춰요.","앞무릎이 안쪽이나 앞으로 무너지지 않고, 곧게 서 있는지 확인해요.","균형이 잡히면 그때 팔을 휘둘러 던져요."],
-    keys:[{p:"set",at:0,e:"io"},{p:"lift",at:0.2},{p:"brk",at:0.38,e:"in"},{p:"cock",at:0.52},{p:"cock",at:0.88,e:"io"},{p:"set",at:1}],ball:true,guide:gLeg,hl:[["kf",(J,ph)=>{if(ph<.4||ph>.9)return"g";const a=Math.atan2(J.hp[1]-J.kf[1],J.hp[0]-J.kf[0]),b=Math.atan2(J.af[1]-J.kf[1],J.af[0]-J.kf[0]);let d=Math.abs(a-b)*180/Math.PI;if(d>180)d=360-d;return d<125?"r":"g"}]],
+    keys:[{p:"set",at:0,e:"io"},{p:"lift",at:0.2},{p:"brk",at:0.38,e:"in"},{p:"cock",at:0.52},{p:"cock",at:0.88,e:"io"},{p:"set",at:1}],ball:true,guide:gLeg,hl:[["kb",(J,ph)=>{if(ph<.4||ph>.9)return"g";const a=Math.atan2(J.hp[1]-J.kb[1],J.hp[0]-J.kb[0]),b=Math.atan2(J.ab[1]-J.kb[1],J.ab[0]-J.kb[0]);let d=Math.abs(a-b)*180/Math.PI;if(d>180)d=360-d;return d<125?"r":"g"}]],
     check:"2초 동안 흔들리지 않으면 성공이에요. 앞무릎이 발끝보다 너무 앞으로 나가지 않게 해요."},
 {id:"stride",key:"stride",mode:"PITCHING",name:"보폭 테이프 드릴",sub:"알맞은 곳에 앞발 딛기",reps:"10회",secs:3.2,
     why:"보폭이 너무 짧으면 하체를 못 쓰고, 너무 길면 상체가 늦게 따라와요. 키의 80~90% 지점에 표시해 두면 매번 같은 자리에 딛는 감각이 생겨요.",
     need:"테이프, 줄자",
     steps:["투구판(출발선)에서 키의 80~90% 거리를 재서 테이프를 붙여요. (키 140cm면 약 115~125cm)","그 테이프 위에 앞발 앞꿈치가 오게 내딛어요.","착지한 뒤 2초 동안 균형을 확인해요.","10번 연속 같은 자리에 딛는지 봐요."],
-    keys:[{p:"set",at:0,e:"io"},{p:"lift",at:0.2},{p:"brk",at:0.38,e:"in"},{p:"cock",at:0.52},{p:"cock",at:0.88,e:"io"},{p:"set",at:1}],ball:true,hl:[["af","g"]],
-    mark:`<line x1="70" y1="135" x2="70" y2="145" style="stroke:var(--accent)" stroke-width="2.5"/><text x="70" y="131" font-size="6" text-anchor="middle" style="fill:var(--accent)">테이프</text>`,
+    keys:[{p:"set",at:0,e:"io"},{p:"lift",at:0.2},{p:"brk",at:0.38,e:"in"},{p:"cock",at:0.52},{p:"cock",at:0.88,e:"io"},{p:"set",at:1}],ball:true,hl:[["ab","g"]],
+    mark:`<line x1="${TAPEX.toFixed(1)}" y1="135" x2="${TAPEX.toFixed(1)}" y2="145" style="stroke:var(--accent)" stroke-width="2.5"/><text x="${TAPEX.toFixed(1)}" y="131" font-size="6" text-anchor="middle" style="fill:var(--accent)">테이프</text>`,
     check:"10번 중 8번 이상 테이프 위에 딛으면 성공이에요."},
 {id:"shadow",key:"tilt",mode:"PITCHING",name:"섀도 피칭",sub:"몸통 균형 잡고 던지기",reps:"10회 × 2세트",secs:3,
     why:"공을 놓을 때 몸통이 한쪽으로 기울면 어깨와 팔꿈치에 부담이 커져요. 공 없이 천천히 던지며 머리를 몸 중심 위에 두는 연습이에요.",
@@ -3209,7 +3219,7 @@ function beep(f,ms){try{drillAudio=drillAudio||new(window.AudioContext||window.w
 function openDrill(id){
   const d=DRILLS.find(x=>x.id===id);if(!d)return;
   openSheet(d.name,b=>{
-    const wrap=el("div","dfig"),NS="http://www.w3.org/2000/svg",svg=document.createElementNS(NS,"svg");svg.setAttribute("viewBox","-16 -12 138 162");svg.setAttribute("role","img");svg.setAttribute("aria-label",d.name+" 동작 애니메이션");wrap.appendChild(svg);
+    const wrap=el("div","dfig"),NS="http://www.w3.org/2000/svg",svg=document.createElementNS(NS,"svg");svg.setAttribute("viewBox",d.mode==="PITCHING"?"-12 -14 176 164":"-16 -12 138 162");svg.setAttribute("role","img");svg.setAttribute("aria-label",d.name+" 동작 애니메이션");wrap.appendChild(svg);
     const stat=el("div","dstat","");wrap.appendChild(stat);b.appendChild(wrap);
     const ctl=el("div","actions"),go=el("button","btn primary","▶ 따라하기 시작"),sp=el("button","btn","천천히 보기");ctl.appendChild(go);ctl.appendChild(sp);b.appendChild(ctl);
     const sub=el("p","muted",d.sub+" · "+d.reps);sub.style.cssText="margin:0;font-size:.9rem;text-align:center";b.insertBefore(sub,ctl);
