@@ -483,6 +483,10 @@ details.guide svg{width:100%; height:auto; max-width:100%; background:var(--bg);
 /* 훈련 드릴 · 온보딩 · 권장 범위 비교 */
 .dfig{background:var(--bg); border:1px solid var(--line); border-radius:16px; padding:12px 10px 8px; display:flex; flex-direction:column; align-items:center; gap:4px}
 .dfig svg{width:min(72%,260px); height:auto; display:block}
+.dfig{--fF:#16233f;--fT:#43547a;--fB:#a9b6cf;--fJ:#f8fafc;--fG:#cbd5e1}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .dfig{--fF:#e8eef8;--fT:#9db0d0;--fB:#4f6082;--fJ:#0b111b;--fG:#2a3750}}
+:root[data-theme="dark"] .dfig{--fF:#e8eef8;--fT:#9db0d0;--fB:#4f6082;--fJ:#0b111b;--fG:#2a3750}
+
 .dstat{font-family:var(--f-num); font-weight:700; font-size:1.35rem; min-height:1.5em; font-variant-numeric:tabular-nums}
 .dstat.done{color:var(--good)}
 .onb{
@@ -2980,7 +2984,7 @@ function coachText(C,S){
    Q(골반x, 몸통기울기, 머리기울기, 어깨폭, [던지는팔 위·아래, 글러브팔 위·아래], [축발 허벅지·정강이, 앞발 허벅지·정강이])
    각도는 '아래쪽=0°, 앞(오른쪽)=+'로 재요. 몸통은 '위쪽=0°, 앞으로 숙이면 +' */
 const JN=["hd","nk","sf","sb","ef","eb","wf","wb","hp","kf","kb","af","ab"];
-const D2R=Math.PI/180,LEN={ua:17.5,la:16,th:32,sh:31,tr:40,hd:12.5};
+const D2R=Math.PI/180,LEN={ua:22,la:18,th:32,sh:31,tr:40,hd:11.6};
 const Q=(hx,tor,hd,sw,a,l,b)=>[hx,tor,hd,sw,...a,...l,...(b||[0,0,999,0])];
 const dv=a=>[Math.sin(a*D2R),Math.cos(a*D2R)];
 function solve(q){
@@ -3004,12 +3008,18 @@ function solve(q){
 const NQ=16;
 function lerpQ(a,b,t){return a.map((v,i)=>v+(b[i]-v)*t)}
 function cr(p0,p1,p2,p3,u){const u2=u*u,u3=u2*u;return .5*((2*p1)+(-p0+p2)*u+(2*p0-5*p1+4*p2-p3)*u2+(-p0+3*p1-3*p2+p3)*u3)}
-/* keys: [{p:포즈이름, at:0~1}] — 키 사이를 부드러운 곡선으로 이어요 */
+/* cubic-bezier 이징: 릴리스 쪽은 가속(in)·감속(out)으로 빠르게, 준비/마무리는 부드럽게(io) */
+function bez(x1,y1,x2,y2){const cx=3*x1,bx=3*(x2-x1)-cx,ax=1-cx-bx,cy=3*y1,by=3*(y2-y1)-cy,ay=1-cy-by;
+  const X=t=>((ax*t+bx)*t+cx)*t,Y=t=>((ay*t+by)*t+cy)*t,dX=t=>(3*ax*t+2*bx)*t+cx;
+  return x=>{if(x<=0)return 0;if(x>=1)return 1;let t=x;for(let i=0;i<6;i++){const e=X(t)-x,d=dX(t);if(Math.abs(e)<1e-5)break;if(Math.abs(d)<1e-6)break;t-=e/d}
+    if(t<0||t>1){let lo=0,hi=1;t=x;for(let i=0;i<24;i++){const m=X(t);if(m<x)lo=t;else hi=t;t=(lo+hi)/2}}return Y(t)}}
+const EZ={lin:t=>t,io:bez(.42,0,.58,1),in:bez(.5,0,.9,.55),out:bez(.1,.45,.5,1)};
+/* keys: [{p:포즈이름, at:0~1, e:이징(lin|io|in|out)}] — 키 사이를 부드러운 곡선으로 이어요 */
 function poseAt(keys,t){
   const n=keys.length;let i=0;
   for(;i<n-1;i++)if(t<=keys[i+1].at)break;
   i=Math.min(i,n-2);
-  const A=keys[i],B=keys[i+1],u=Math.max(0,Math.min(1,(t-A.at)/Math.max(1e-6,B.at-A.at)));
+  const A=keys[i],B=keys[i+1],u=(EZ[A.e]||EZ.lin)(Math.max(0,Math.min(1,(t-A.at)/Math.max(1e-6,B.at-A.at))));
   const g=k=>POSE[keys[Math.max(0,Math.min(n-1,k))].p];
   const p0=g(i-1),p1=g(i),p2=g(i+1),p3=g(i+2),q=[];
   for(let k=0;k<NQ;k++)q.push(cr(p0[k],p1[k],p2[k],p3[k],u));
@@ -3043,88 +3053,54 @@ const POSE={
   te2:   Q(36, 4, -4, 3,[0,0,0,0],[26, 6,-14,-4],[ 2,   4, 30, 16]),
   te3:   Q(36, 6, -4, 5,[0,0,0,0],[26, 6,-14,-4],[36,-168,-20,-14]),
 };
-function drawFigure(svg,pose,opt){
-  opt=opt||{};const J=pose,f1=n=>n.toFixed(1);
-  const C={jf:"url(#gjf)",jb:"#244d9c",pf:"url(#gpf)",pb:"#c5ccdc",sf:"url(#gsf)",sb:"#cc9a78",sk:"url(#gsk)",skb:"#1b2c58",shoe:"#1d222d",sole:"#eef0f4",cap:"#1c2f63",glove:"#8d5a2b",gloveb:"#6e4420",ol:"#18213f"};
+POSE.rtm=lerpQ(POSE.rt1,POSE.rt2,.5);
+function drawFigure(svg,J,opt){
+  opt=opt||{};const f1=n=>n.toFixed(1);
+  /* 모션캡처 분석 화면 같은 인체 실루엣: 외곽선·얼굴 없이 단색 캡슐, 앞쪽은 진하게·뒤쪽은 연하게 */
+  const CF="var(--fF)",CT="var(--fT)",CB="var(--fB)",HALO=`stroke="var(--bg)" stroke-width="1.1" stroke-linejoin="round"`;
   const P2=(a,r,ang)=>[a[0]+r*Math.cos(ang),a[1]+r*Math.sin(ang)];
-  /* 굵기가 변하는 둥근 막대(팔다리 한 마디) */
-  let PASS="f";
-  const sty=fill=>PASS==="o"?`style="fill:${C.ol};stroke:${C.ol}" stroke-width="3.2" stroke-linejoin="round"`:`style="fill:${fill}"`;
-  const G=fn=>{PASS="o";const o=fn();PASS="f";return o+fn()};
   const cap=(a,b,r1,r2,fill)=>{
-    const dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy),th=Math.atan2(dy,dx);
-    const st=sty(fill);
+    const dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy),th=Math.atan2(dy,dx),st=`style="fill:${fill}" ${HALO}`;
     if(L<Math.abs(r1-r2)+.2){const big=r1>=r2?[a,r1]:[b,r2];return`<circle cx="${f1(big[0][0])}" cy="${f1(big[0][1])}" r="${big[1]}" ${st}/>`}
     const c=Math.acos((r1-r2)/L),a1=th+c,a2=th-c;
     const p1=P2(a,r1,a1),q1=P2(b,r2,a1),q2=P2(b,r2,a2),p2=P2(a,r1,a2);
     const lgB=2*c>Math.PI?1:0,lgA=2*c<Math.PI?1:0;
     return`<path d="M${f1(p1[0])} ${f1(p1[1])}L${f1(q1[0])} ${f1(q1[1])}A${r2} ${r2} 0 ${lgB} 0 ${f1(q2[0])} ${f1(q2[1])}L${f1(p2[0])} ${f1(p2[1])}A${r1} ${r1} 0 ${lgA} 0 ${f1(p1[0])} ${f1(p1[1])}Z" ${st}/>`};
-  const dot=(a,r,fill)=>`<circle cx="${f1(a[0])}" cy="${f1(a[1])}" r="${r}" ${sty(fill)}/>`;
   const unit=(a,b)=>{const dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy)||1;return[dx/L,dy/L]};
   const along=(a,u,d)=>[a[0]+u[0]*d,a[1]+u[1]*d];
-  /* 신발: 정강이 방향에 맞춰 살짝 기울어도 바닥에 거의 평평하게 */
-  const shoe=(k,a,col)=>{
-    const u=unit(k,a),ang=Math.atan2(-u[0],u[1])*.55;   /* 발 기울기 */
-    const T=(x,y)=>{const c=Math.cos(ang),s=Math.sin(ang);return[a[0]+x*c-y*s,a[1]+x*s+y*c]};
-    const pts=[[-4.4,-5.4],[1.5,-6.4],[5.6,-3.6],[11.4,-.4],[12.2,2.2],[-4.8,2.2]].map(p=>T(p[0],p[1]));
-    const sole=[[-4.6,.4],[11.4,.4],[11.4,2.4],[-4.6,2.4]].map(p=>T(p[0],p[1]));
-    const pp=q=>q.map(p=>f1(p[0])+" "+f1(p[1])).join("L");
-    return`<path d="M${pp(pts)}Z" ${sty(C.shoe)}/>`+(PASS==="f"?`<path d="M${pp(sole)}Z" style="fill:${C.sole}"/><path d="M${pp([[1,-5.4],[5.4,-3],[3.2,-1.2],[-.6,-3.4]].map(p=>T(p[0],p[1])))}Z" style="fill:#fff;opacity:.9"/>`:"")};
-  const leg=(h,k,a,near)=>cap(h,k,7.4,5.2,near?C.pf:C.pb)+cap(k,a,5.1,2.9,near?C.sk:C.skb)+shoe(k,a,near);
-  const arm=(s,e,w,near)=>cap(s,e,4.2,3.5,near?C.jf:C.jb)+cap(e,w,3.5,2.4,near?C.sf:C.sb)+dot(w,3.1,near?C.sf:C.sb);
-  const mid=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2];
-  const gr=(id,a,b)=>`<linearGradient id="${id}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="${a}"/><stop offset=".58" stop-color="${a}"/><stop offset=".58" stop-color="${b}"/><stop offset="1" stop-color="${b}"/></linearGradient>`;
-  let s=`<defs>${gr("gjf","#4d8cff","#2a5fc8")}${gr("gpf","#ffffff","#cdd5e6")}${gr("gsf","#ffd7b5","#eeaf86")}${gr("gsk","#3a5cb0","#22397a")}</defs>`;
-  s+=`<ellipse cx="55" cy="141" rx="56" ry="3.4" style="fill:#5f9d62;opacity:.35"/>`;
-  if(opt.mode==="PITCHING")s+=`<ellipse cx="52" cy="140" rx="44" ry="3.6" style="fill:#c79b6a;opacity:.7"/><rect x="38" y="138.6" width="16" height="2.6" rx="1" style="fill:#fff;stroke:${C.ol}" stroke-width=".5"/>`;
-  s+=`<ellipse cx="50" cy="141.4" rx="30" ry="2" style="fill:#000;opacity:.12"/>`;
+  const jt=(p,r,o)=>`<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="${r}" style="fill:var(--fJ)" opacity="${o}"/>`;
+  const foot=(a,col)=>cap(a,[a[0]+9,a[1]+2.6],2.9,1.7,col);
+  const leg=(h,k,a,near)=>cap(h,k,6.6,4.2,near?CF:CB)+cap(k,a,4.2,2.5,near?CF:CB)+foot(a,near?CF:CB);
+  const arm=(s,e,w,near)=>{const u=unit(e,w);return cap(s,e,4.5,3.4,near?CF:CB)+cap(e,w,3.4,2.2,near?CF:CB)+cap(w,along(w,u,5.2),2.2,1.8,near?CF:CB)};
+  const joints=(s,e,w,k,near)=>{const o=near?.9:.5,r=near?1.9:1.5;return jt(s,r,o)+jt(e,r,o)+jt(w,r,o)+(k?jt(k,r,o):"")};
+  let s=`<defs><filter id="fglow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="2.2"/></filter></defs>`;
+  s+=`<line x1="-4" y1="140.6" x2="118" y2="140.6" style="stroke:var(--fG)" stroke-width="1.2" stroke-linecap="round"/>`;
+  if(opt.mode==="PITCHING")s+=`<line x1="38" y1="140.6" x2="54" y2="140.6" style="stroke:var(--fB)" stroke-width="2.6" stroke-linecap="round"/>`;
   if(opt.mark)s+=opt.mark;
-  /* 몸 전체를 하나의 윤곽으로: 윤곽을 먼저 모두 깔고, 그 위에 색을 순서대로 칠해요 */
-  const sw=Math.hypot(J.sf[0]-J.sb[0],J.sf[1]-J.sb[1]),tw=Math.max(6.6,sw/2+2.2),top=[(J.sf[0]+J.sb[0])/2,(J.sf[1]+J.sb[1])/2-1];
-  const torsoP=()=>cap(top,J.hp,tw+.6,6.4,C.jf);
-  PASS="o";s+=arm(J.sb,J.eb,J.wb,false)+leg(J.hp,J.kb,J.ab,false)+torsoP()+leg(J.hp,J.kf,J.af,true)+arm(J.sf,J.ef,J.wf,true)+cap(J.nk,[J.hd[0],J.hd[1]+4],3.4,3.3,C.sf);PASS="f";
-  s+=arm(J.sb,J.eb,J.wb,false);
-  if(opt.mode==="PITCHING"){const u=unit(J.eb,J.wb),g=along(J.wb,u,3.6);
-    s+=`<ellipse cx="${f1(g[0])}" cy="${f1(g[1])}" rx="5.6" ry="5" transform="rotate(${f1(Math.atan2(u[1],u[0])*57.3)} ${f1(g[0])} ${f1(g[1])})" style="fill:${C.gloveb};stroke:${C.ol}" stroke-width="1.5"/>`}
-  s+=leg(J.hp,J.kb,J.ab,false);
-  /* 몸통: 옆모습이면 얇게, 어깨가 벌어진(정면) 자세면 넓게 */
-
-  s+=torsoP();
-  /* 벨트 */
-  const su=unit(top,J.hp),nx=[-su[1],su[0]],bp=along(J.hp,su,-3.4);
-  s+=`<line x1="${f1(bp[0]-nx[0]*6.2)}" y1="${f1(bp[1]-nx[1]*6.2)}" x2="${f1(bp[0]+nx[0]*6.2)}" y2="${f1(bp[1]+nx[1]*6.2)}" style="stroke:${C.sk}" stroke-width="2.2" stroke-linecap="round"/>`;
-  /* 앞쪽 다리 */
+  const sw=Math.hypot(J.sf[0]-J.sb[0],J.sf[1]-J.sb[1]),tw=Math.max(6,sw/2+1.8),top=[(J.sf[0]+J.sb[0])/2,(J.sf[1]+J.sb[1])/2-1];
+  /* 뒤쪽(연한) → 몸통 → 앞쪽(진한) 순서로 겹쳐 그려요 */
+  s+=arm(J.sb,J.eb,J.wb,false)+leg(J.hp,J.kb,J.ab,false);
+  if(opt.mode==="PITCHING"){const g=along(J.wb,unit(J.eb,J.wb),5.4);s+=`<circle cx="${f1(g[0])}" cy="${f1(g[1])}" r="4.3" style="fill:${CT}" ${HALO}/>`}
+  s+=cap(top,J.hp,tw+.4,5.8,CT);
   s+=leg(J.hp,J.kf,J.af,true);
-  /* 목·머리 */
-  const hd=J.hd;
-  s+=cap(J.nk,[hd[0],hd[1]+4],3.4,3.3,C.sf);
-  s+=`<g transform="translate(${f1(hd[0])} ${f1(hd[1])}) scale(1.32) translate(${f1(-hd[0])} ${f1(-hd[1])})">`;
-  s+=`<path d="M${f1(hd[0]-6.6)} ${f1(hd[1]-3)}L${f1(hd[0]-12.2)} ${f1(hd[1]-.5)}L${f1(hd[0]-8)} ${f1(hd[1]+1.6)}L${f1(hd[0]-11)} ${f1(hd[1]+4.4)}L${f1(hd[0]-5.4)} ${f1(hd[1]+4.2)}Z" style="fill:#2b1d16;stroke:${C.ol}" stroke-width="1" stroke-linejoin="round"/>`;
-  s+=`<ellipse cx="${f1(hd[0])}" cy="${f1(hd[1])}" rx="7" ry="8.4" style="fill:${C.sf};stroke:${C.ol}" stroke-width="1.5"/>`;
-  s+=`<path d="M${f1(hd[0]+6.4)} ${f1(hd[1]-1)}q2.4 2.6 .2 4.6q-.9 .4-1.8 .1z" style="fill:${C.sf};stroke:${C.ol}" stroke-width=".7"/>`;   /* 코 */
-  s+=`<ellipse cx="${f1(hd[0]+3.1)}" cy="${f1(hd[1]-.4)}" rx="1.9" ry="2.6" style="fill:#fff;stroke:${C.ol}" stroke-width=".7"/><ellipse cx="${f1(hd[0]+3.6)}" cy="${f1(hd[1]-.2)}" rx="1.25" ry="1.9" style="fill:#2b55b8"/><ellipse cx="${f1(hd[0]+3.7)}" cy="${f1(hd[1]-.1)}" rx=".65" ry="1.1" style="fill:#0d1530"/><circle cx="${f1(hd[0]+4)}" cy="${f1(hd[1]-1.2)}" r=".5" style="fill:#fff"/><path d="M${f1(hd[0]+.9)} ${f1(hd[1]-3.7)}L${f1(hd[0]+5.6)} ${f1(hd[1]-4.3)}" style="stroke:#2b1d16" stroke-width="1" stroke-linecap="round"/><circle cx="${f1(hd[0]+1.6)}" cy="${f1(hd[1]+3.2)}" r="1.5" style="fill:#ff8f8f;opacity:.45"/><path d="M${f1(hd[0]+3)} ${f1(hd[1]+5)}q1.6 .9 3 0" style="fill:none;stroke:#7a3b2e" stroke-width=".8" stroke-linecap="round"/>`;                                                       /* 눈 */
-  s+=`<ellipse cx="${f1(hd[0]-2.4)}" cy="${f1(hd[1]+.8)}" rx="1.5" ry="2.1" style="fill:${C.sb}"/>`;                                            /* 귀 */
-  if(opt.mode==="BATTING"){   /* 헬멧 */
-    s+=`<path d="M${f1(hd[0]-7.4)} ${f1(hd[1]+2)}Q${f1(hd[0]-8)} ${f1(hd[1]-10.5)} ${f1(hd[0]+1)} ${f1(hd[1]-10)}Q${f1(hd[0]+8)} ${f1(hd[1]-9)} ${f1(hd[0]+7.6)} ${f1(hd[1]-3.2)}L${f1(hd[0]+11.4)} ${f1(hd[1]-2.2)}L${f1(hd[0]+7.6)} ${f1(hd[1]-.8)}L${f1(hd[0]+1)} ${f1(hd[1]-.6)}L${f1(hd[0]-.6)} ${f1(hd[1]+3.4)}L${f1(hd[0]-5)} ${f1(hd[1]+3.4)}Z" style="fill:${C.cap};stroke:${C.ol}" stroke-width="1.5" stroke-linejoin="round"/>`;
-  }else{   /* 모자 */
-    s+=`<path d="M${f1(hd[0]-7.3)} ${f1(hd[1]-.4)}Q${f1(hd[0]-7.6)} ${f1(hd[1]-10.4)} ${f1(hd[0]+.6)} ${f1(hd[1]-9.8)}Q${f1(hd[0]+7.6)} ${f1(hd[1]-9)} ${f1(hd[0]+7.4)} ${f1(hd[1]-3)}L${f1(hd[0]+13)} ${f1(hd[1]-2.2)}Q${f1(hd[0]+13.4)} ${f1(hd[1]-.8)} ${f1(hd[0]+11.6)} ${f1(hd[1]-.8)}L${f1(hd[0]+4)} ${f1(hd[1]-1.6)}Z" style="fill:${C.cap};stroke:${C.ol}" stroke-width="1.5" stroke-linejoin="round"/>`}
-  s+=`</g>`;
-  /* 앞쪽 팔 */
+  s+=cap(J.nk,J.hd,2.8,2.6,CT)+`<ellipse cx="${f1(J.hd[0])}" cy="${f1(J.hd[1])}" rx="6.1" ry="7.4" style="fill:${CF}" ${HALO}/>`;
   s+=arm(J.sf,J.ef,J.wf,true);
+  s+=joints(J.sb,J.eb,J.wb,J.kb,false)+jt(J.ab,1.2,.4)+joints(J.sf,J.ef,J.wf,J.kf,true)+jt(J.af,1.4,.8)+jt(J.hp,2.3,.95);
   if(opt.hand){   /* 수건: 중력과 손의 움직임에 따라 늘어져요 */
     let dx=0,dy=1;const T=opt.trail;
     if(T&&T.length>2){const vx=J.wf[0]-T[2][0],vy=J.wf[1]-T[2][1],sp=Math.hypot(vx,vy);if(sp>1.5){const k=Math.min(1,sp/9);dx=-vx/sp*k;dy=-vy/sp*k+.75;const n=Math.hypot(dx,dy)||1;dx/=n;dy/=n}}
-    const u=[dx,dy],n=[-dy,dx],w0=along(J.wf,u,2),e=along(J.wf,u,16);
-    s+=`<path d="M${f1(w0[0]+n[0]*1.6)} ${f1(w0[1]+n[1]*1.6)}L${f1(e[0]+n[0]*4.6)} ${f1(e[1]+n[1]*4.6)}L${f1(e[0]-n[0]*4.6)} ${f1(e[1]-n[1]*4.6)}L${f1(w0[0]-n[0]*1.6)} ${f1(w0[1]-n[1]*1.6)}Z" style="fill:#fff;stroke:${C.ol}" stroke-width="1.3" stroke-linejoin="round"/><line x1="${f1(e[0]+n[0]*3.2-u[0]*2)}" y1="${f1(e[1]+n[1]*3.2-u[1]*2)}" x2="${f1(e[0]-n[0]*3.2-u[0]*2)}" y2="${f1(e[1]-n[1]*3.2-u[1]*2)}" style="stroke:var(--accent)" stroke-width="1.8" stroke-linecap="round"/>`;
+    const u=[dx,dy],n=[-dy,dx],w0=along(J.wf,u,6),e=along(J.wf,u,22);
+    s+=`<path d="M${f1(w0[0]+n[0]*1.6)} ${f1(w0[1]+n[1]*1.6)}L${f1(e[0]+n[0]*4.4)} ${f1(e[1]+n[1]*4.4)}L${f1(e[0]-n[0]*4.4)} ${f1(e[1]-n[1]*4.4)}L${f1(w0[0]-n[0]*1.6)} ${f1(w0[1]-n[1]*1.6)}Z" style="fill:#94a3b8" opacity=".92"/>`;
   }else if(opt.ball){   /* 공 */
-    const u=unit(J.ef,J.wf),b=along(J.wf,u,3.6);
-    s+=`<circle cx="${f1(b[0])}" cy="${f1(b[1])}" r="3.1" style="fill:#fbfbfb;stroke:${C.ol}" stroke-width=".7"/><path d="M${f1(b[0]-1.8)} ${f1(b[1]-1.8)}q1.6 1.8 0 3.6M${f1(b[0]+1.8)} ${f1(b[1]-1.8)}q-1.6 1.8 0 3.6" style="fill:none;stroke:#c9353f" stroke-width=".6"/>`}
-  if(opt.trail&&opt.trail.length>1){const T=opt.trail;for(let i=0;i<T.length-1;i++){const a=i===0?J.wf:T[i-1],b=T[i];s+=`<line x1="${f1(a[0])}" y1="${f1(a[1])}" x2="${f1(b[0])}" y2="${f1(b[1])}" style="stroke:var(--accent)" stroke-opacity="${(.55*(1-i/T.length)).toFixed(2)}" stroke-width="${(3.2*(1-i/T.length)+.6).toFixed(1)}" stroke-linecap="round"/>`}}
-  if(opt.trail&&opt.trail.length>3){const q=opt.trail[3],dx=J.wf[0]-q[0],dy=J.wf[1]-q[1],L=Math.hypot(dx,dy);
-    if(L>9){const ux=dx/L,uy=dy/L,nx=-uy,ny=ux;for(let k=-1;k<=1;k++){const bx=J.wf[0]-ux*5+nx*k*3.2,by=J.wf[1]-uy*5+ny*k*3.2,ln=Math.min(16,L*.9)*(k===0?1:.65);
-      s+=`<line x1="${f1(bx)}" y1="${f1(by)}" x2="${f1(bx-ux*ln)}" y2="${f1(by-uy*ln)}" style="stroke:#fff" stroke-opacity=".9" stroke-width="1.5" stroke-linecap="round"/><line x1="${f1(bx)}" y1="${f1(by)}" x2="${f1(bx-ux*ln)}" y2="${f1(by-uy*ln)}" style="stroke:#18213f" stroke-opacity=".28" stroke-width=".5" stroke-linecap="round"/>`}}}
+    const b=along(J.wf,unit(J.ef,J.wf),8);
+    s+=`<circle cx="${f1(b[0])}" cy="${f1(b[1])}" r="3.1" style="fill:#f1f5f9;stroke:#94a3b8" stroke-width=".7"/>`}
+  if(opt.trail&&opt.trail.length>1){const T=opt.trail;for(let i=0;i<T.length-1;i++){const a=i===0?J.wf:T[i-1],b=T[i];s+=`<line x1="${f1(a[0])}" y1="${f1(a[1])}" x2="${f1(b[0])}" y2="${f1(b[1])}" style="stroke:var(--accent)" stroke-opacity="${(.55*(1-i/T.length)).toFixed(2)}" stroke-width="${(3*(1-i/T.length)+.6).toFixed(1)}" stroke-linecap="round"/>`}}
   if(opt.over)s+=opt.over(J);
   if(opt.guide)s+=opt.guide(J);
+  /* 강조 관절: 포인트 컬러로 은은하게 빛나요 (초록=좋은 자세, 빨강=신경 쓸 곳) */
+  if(opt.hl){const pul=1+.18*Math.sin(performance.now()/260);
+    for(const h of opt.hl){const p=J[h[0]];if(!p)continue;const c=`var(--${h[1]==="r"?"alert":"good"})`;
+      s+=`<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="${f1(7.5*pul)}" style="fill:${c}" opacity=".5" filter="url(#fglow)"/><circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="3.6" style="fill:${c}" stroke="var(--fJ)" stroke-width=".9"/>`}}
   svg.innerHTML=s}
 /* 보조선·배트·표시 */
 const LBL=(x,y,t)=>`<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="5.2" font-weight="600" text-anchor="middle" style="fill:#2f9e62">${t}</text>`;
@@ -3136,54 +3112,55 @@ const gHead=J=>DASH(J.hd[0],4,J.hd[0],141)+LBL(J.hd[0],3.4,"머리는 가운데"
 const gEye=J=>DASH(J.hd[0]+7,J.hd[1]+.5,TEE[0]-2,TEE[1])+LBL(J.hd[0]+20,J.hd[1]-6,"끝까지 보기");
 /* 배트: 어깨 회전은 두 손목을 잇는 선, 티는 팔뚝 방향 */
 const batOver=J=>{const mx=(J.wf[0]+J.wb[0])/2,my=(J.wf[1]+J.wb[1])/2;let dx=J.wf[0]-J.wb[0],dy=J.wf[1]-J.wb[1];const L=Math.hypot(dx,dy);if(L<4){dx=1;dy=0}else{dx/=L;dy/=L}
-  const h=Math.max(12,L/2+8);return`<line x1="${(mx-dx*h).toFixed(1)}" y1="${(my-dy*h).toFixed(1)}" x2="${(mx+dx*h).toFixed(1)}" y2="${(my+dy*h).toFixed(1)}" style="stroke:#b98a4e" stroke-width="3.8" stroke-linecap="round"/>`};
+  const h=Math.max(12,L/2+8);return`<line x1="${(mx-dx*h).toFixed(1)}" y1="${(my-dy*h).toFixed(1)}" x2="${(mx+dx*h).toFixed(1)}" y2="${(my+dy*h).toFixed(1)}" style="stroke:var(--fT)" stroke-width="3.8" stroke-linecap="round"/>`};
 const teeBat=J=>{const be=J.bat[0]*D2R,bp=J.bat[1]*D2R,m=[(J.wf[0]+J.wb[0])/2,(J.wf[1]+J.wb[1])/2],u=[Math.cos(be)*Math.cos(bp),-Math.sin(be)],P=(k)=>[m[0]+u[0]*k,m[1]+u[1]*k],a=P(-4),c=P(16),b=P(34),dep=Math.abs(Math.sin(bp))*Math.cos(be);
-  const w=4.6*(1+.25*dep);return`<path d="M${a[0].toFixed(1)} ${a[1].toFixed(1)}L${c[0].toFixed(1)} ${c[1].toFixed(1)}" style="stroke:#b98a4e" stroke-width="2.4" stroke-linecap="round"/><path d="M${c[0].toFixed(1)} ${c[1].toFixed(1)}L${b[0].toFixed(1)} ${b[1].toFixed(1)}" style="stroke:#b98a4e" stroke-width="${w.toFixed(1)}" stroke-linecap="round"/>`};
+  const w=4.6*(1+.25*dep);return`<path d="M${a[0].toFixed(1)} ${a[1].toFixed(1)}L${c[0].toFixed(1)} ${c[1].toFixed(1)}" style="stroke:var(--fT)" stroke-width="2.4" stroke-linecap="round"/><path d="M${c[0].toFixed(1)} ${c[1].toFixed(1)}L${b[0].toFixed(1)} ${b[1].toFixed(1)}" style="stroke:var(--fT)" stroke-width="${w.toFixed(1)}" stroke-linecap="round"/>`};
 const TEE=(()=>{const J=solve(POSE.te2),m=[(J.wf[0]+J.wb[0])/2,(J.wf[1]+J.wb[1])/2];return[m[0]+27,m[1]+2]})();
-const teeMark=`<line x1="${TEE[0]}" y1="140" x2="${TEE[0]}" y2="${TEE[1]+4}" style="stroke:#6b7686" stroke-width="2.4" stroke-linecap="round"/><circle cx="${TEE[0]}" cy="${TEE[1]}" r="3.8" style="fill:#fff;stroke:#c9353f" stroke-width="1"/>`;
+const teeMark=`<line x1="${TEE[0]}" y1="140" x2="${TEE[0]}" y2="${TEE[1]+4}" style="stroke:var(--fB)" stroke-width="2.4" stroke-linecap="round"/><circle cx="${TEE[0]}" cy="${TEE[1]}" r="3.8" style="fill:#fff;stroke:#c9353f" stroke-width="1"/>`;
 const tapeMark=`<rect x="81" y="138.6" width="2.6" height="2.8" style="fill:#e5545f"/><text x="82.3" y="135" font-size="5.2" font-weight="600" text-anchor="middle" style="fill:#e5545f">테이프</text>`;
 /* 한 프레임 그리기 (시트와 미리보기가 같이 써요) */
 function drawDrillFrame(svg,d,ph){
   const J=poseAt(d.keys,ph);let trail=null;
   if(d.trail){trail=[];for(let k=1;k<=10;k++){const q=ph-k*.013;if(q<0)break;trail.push(poseAt(d.keys,q).wf)}}
-  drawFigure(svg,J,{hand:d.hand,mark:d.mark,over:d.over,guide:d.guide,mode:d.mode,ball:d.ball,trail})}
+  const hl=d.hl?d.hl.map(h=>[h[0],typeof h[1]==="function"?h[1](J,ph):h[1]]):null;
+  drawFigure(svg,J,{hand:d.hand,mark:d.mark,over:d.over,guide:d.guide,mode:d.mode,ball:d.ball,trail,hl})}
 const DRILLS=[
 {id:"towel",key:"elbowH",mode:"PITCHING",name:"수건 드릴",sub:"팔꿈치를 어깨 높이로",reps:"10회 × 2세트",secs:2.4,
     why:"공을 놓을 때 팔꿈치가 처지는 습관을 고쳐줘요. 공 대신 수건을 쥐면 팔에 부담 없이 올바른 팔 길을 몸에 익힐 수 있어요.",
     need:"작은 수건 1장 (끝에 매듭을 지으면 더 좋아요)",
     steps:["수건 끝을 던지는 손으로 잡고, 반대 손은 앞으로 뻗어요.","팔꿈치를 어깨 높이까지 올린 채 머리 옆으로 팔을 끌어와요.","수건이 앞쪽 바닥에 '짝' 소리 나게 던지듯 팔을 휘둘러요.","팔꿈치가 어깨선보다 내려가지 않는지 거울이나 영상으로 확인해요."],
-    keys:[{p:"tw1",at:0},{p:"tw1",at:.08},{p:"tw2",at:.2},{p:"tw3",at:.28},{p:"tw4",at:.42},{p:"tw4",at:.52},{p:"twh",at:.74},{p:"tw1c",at:1}],hand:true,trail:true,guide:gShoulder,
+    keys:[{p:"tw1",at:0},{p:"tw1",at:.08,e:"in"},{p:"tw2",at:.2},{p:"tw3",at:.28,e:"out"},{p:"tw4",at:.42},{p:"tw4",at:.52,e:"io"},{p:"twh",at:.74,e:"io"},{p:"tw1c",at:1}],hand:true,trail:true,guide:gShoulder,hl:[["ef",(J,ph)=>ph>.1&&ph<.6&&J.ef[1]>J.sf[1]+2?"r":"g"]],
     check:"팔꿈치가 어깨 높이 위에서 지나가면 성공이에요. 10번 중 8번 이상을 목표로 해요."},
 {id:"landhold",key:"knee",mode:"PITCHING",name:"착지 정지 드릴",sub:"앞다리로 단단히 버티기",reps:"5회 × 3세트",secs:3.2,
     why:"앞발을 딛고 나서 무릎이 무너지면 힘이 빠져서 팔로만 던지게 돼요. 착지 자세에서 멈추면 앞다리로 버티는 감각이 생겨요.",
     need:"마운드나 평평한 바닥, 바닥에 붙일 테이프",
     steps:["천천히 다리를 들어 올린 뒤 앞발을 내딛어요.","앞발이 땅에 닿으면 그 자세 그대로 2초 동안 멈춰요.","앞무릎이 안쪽이나 앞으로 무너지지 않고, 곧게 서 있는지 확인해요.","균형이 잡히면 그때 팔을 휘둘러 던져요."],
-    keys:[{p:"set",at:0},{p:"lift",at:0.2},{p:"brk",at:0.38},{p:"cock",at:0.52},{p:"cock",at:0.88},{p:"set",at:1}],ball:true,guide:gLeg,
+    keys:[{p:"set",at:0,e:"io"},{p:"lift",at:0.2},{p:"brk",at:0.38,e:"in"},{p:"cock",at:0.52},{p:"cock",at:0.88,e:"io"},{p:"set",at:1}],ball:true,guide:gLeg,hl:[["kf",(J,ph)=>{if(ph<.4||ph>.9)return"g";const a=Math.atan2(J.hp[1]-J.kf[1],J.hp[0]-J.kf[0]),b=Math.atan2(J.af[1]-J.kf[1],J.af[0]-J.kf[0]);let d=Math.abs(a-b)*180/Math.PI;if(d>180)d=360-d;return d<125?"r":"g"}]],
     check:"2초 동안 흔들리지 않으면 성공이에요. 앞무릎이 발끝보다 너무 앞으로 나가지 않게 해요."},
 {id:"stride",key:"stride",mode:"PITCHING",name:"보폭 테이프 드릴",sub:"알맞은 곳에 앞발 딛기",reps:"10회",secs:3.2,
     why:"보폭이 너무 짧으면 하체를 못 쓰고, 너무 길면 상체가 늦게 따라와요. 키의 80~90% 지점에 표시해 두면 매번 같은 자리에 딛는 감각이 생겨요.",
     need:"테이프, 줄자",
     steps:["투구판(출발선)에서 키의 80~90% 거리를 재서 테이프를 붙여요. (키 140cm면 약 115~125cm)","그 테이프 위에 앞발 앞꿈치가 오게 내딛어요.","착지한 뒤 2초 동안 균형을 확인해요.","10번 연속 같은 자리에 딛는지 봐요."],
-    keys:[{p:"set",at:0},{p:"lift",at:0.2},{p:"brk",at:0.38},{p:"cock",at:0.52},{p:"cock",at:0.88},{p:"set",at:1}],ball:true,
+    keys:[{p:"set",at:0,e:"io"},{p:"lift",at:0.2},{p:"brk",at:0.38,e:"in"},{p:"cock",at:0.52},{p:"cock",at:0.88,e:"io"},{p:"set",at:1}],ball:true,hl:[["af","g"]],
     mark:`<line x1="70" y1="135" x2="70" y2="145" style="stroke:var(--accent)" stroke-width="2.5"/><text x="70" y="131" font-size="6" text-anchor="middle" style="fill:var(--accent)">테이프</text>`,
     check:"10번 중 8번 이상 테이프 위에 딛으면 성공이에요."},
 {id:"shadow",key:"tilt",mode:"PITCHING",name:"섀도 피칭",sub:"몸통 균형 잡고 던지기",reps:"10회 × 2세트",secs:3,
     why:"공을 놓을 때 몸통이 한쪽으로 기울면 어깨와 팔꿈치에 부담이 커져요. 공 없이 천천히 던지며 머리를 몸 중심 위에 두는 연습이에요.",
     need:"거울 또는 포수 역할을 해줄 사람",
     steps:["포수 쪽을 바라보고, 머리가 몸 중심선 위에 오게 서요.","천천히 투구 동작을 하며 머리가 한쪽으로 쏠리지 않게 해요.","팔을 다 휘두른 뒤에도 자세를 유지하고 2초 동안 멈춰요.","익숙해지면 속도를 조금씩 올려요."],
-    keys:[{p:"set",at:0},{p:"lift",at:0.14},{p:"brk",at:0.28},{p:"cock",at:0.4},{p:"rel",at:0.5},{p:"fol",at:0.62},{p:"fol",at:0.86},{p:"setb",at:1}],trail:true,guide:gCenter,
+    keys:[{p:"set",at:0,e:"io"},{p:"lift",at:0.14},{p:"brk",at:0.28},{p:"cock",at:0.4,e:"in"},{p:"rel",at:0.5,e:"out"},{p:"fol",at:0.62},{p:"fol",at:0.86,e:"io"},{p:"setb",at:1}],trail:true,guide:gCenter,hl:[["hd","g"],["hp","g"]],
     check:"마무리 자세에서 2초 동안 흔들리지 않으면 성공이에요."},
 {id:"rotate",key:"tilt",mode:"BATTING",name:"어깨 회전 드릴",sub:"몸통 균형 잡고 회전하기",reps:"10회 × 2세트",secs:2.6,
     why:"몸통이 옆으로 기울면 허리에 부담이 가고 배트 궤도도 흔들려요. 배트를 어깨에 걸치고 머리를 가운데 둔 채 몸만 돌려요.",
     need:"배트 (또는 긴 막대)",
     steps:["배트를 양 어깨 뒤에 걸치고 두 팔로 잡아요.","머리는 가운데에 그대로 두고, 상체만 천천히 돌려요.","허리를 숙이거나 옆으로 기울지 않게 해요.","좌우 번갈아 10번씩 해요."],
-    keys:[{p:"rt1",at:0},{p:"rt2",at:0.5},{p:"rt1",at:1}],over:batOver,guide:gHead,
+    keys:[{p:"rt1",at:0},{p:"rt1",at:.06,e:"in"},{p:"rtm",at:.22,e:"out"},{p:"rt2",at:.4},{p:"rt2",at:.54,e:"in"},{p:"rtm",at:.72,e:"out"},{p:"rt1",at:.94},{p:"rt1",at:1}],over:batOver,guide:gHead,hl:[["hd","g"]],
     check:"머리가 좌우로 흔들리지 않으면 성공이에요."},
 {id:"tee",key:"head",mode:"BATTING",name:"티 끝까지 보기",sub:"머리를 고정하고 공 보기",reps:"15개 × 2세트",secs:2.8,
     why:"머리가 움직이면 공을 보는 눈도 흔들려서 정확하게 맞히기 어려워요. 공이 맞는 순간과 맞은 뒤까지 티를 바라보는 연습이에요.",
     need:"티, 공 (티배팅)",
     steps:["티 위의 공 끝을 바라보며 준비해요.","스윙하면서도 머리를 돌리지 말고 공이 맞는 자리를 봐요.","친 뒤에도 0.5초 동안 티를 바라봐요.","옆에서 영상을 찍어 머리가 움직였는지 확인해요."],
-    keys:[{p:"te0",at:0},{p:"te0",at:.06},{p:"te1",at:.2},{p:"tm",at:.33},{p:"te2",at:.4},{p:"te3",at:.54},{p:"te3",at:.78},{p:"te0w",at:1}],mark:teeMark,over:teeBat,trail:true,guide:gEye,
+    keys:[{p:"te0",at:0},{p:"te0",at:.06,e:"io"},{p:"te1",at:.2,e:"in"},{p:"tm",at:.33},{p:"te2",at:.4,e:"out"},{p:"te3",at:.54},{p:"te3",at:.78,e:"io"},{p:"te0w",at:1}],mark:teeMark,over:teeBat,trail:true,guide:gEye,hl:[["hd","g"]],
     check:"공을 친 뒤에도 머리가 앞을 보고 있으면 성공이에요."}
 ];
 
@@ -3232,7 +3209,7 @@ function beep(f,ms){try{drillAudio=drillAudio||new(window.AudioContext||window.w
 function openDrill(id){
   const d=DRILLS.find(x=>x.id===id);if(!d)return;
   openSheet(d.name,b=>{
-    const wrap=el("div","dfig"),NS="http://www.w3.org/2000/svg",svg=document.createElementNS(NS,"svg");svg.setAttribute("viewBox","-4 0 122 150");svg.setAttribute("role","img");svg.setAttribute("aria-label",d.name+" 동작 애니메이션");wrap.appendChild(svg);
+    const wrap=el("div","dfig"),NS="http://www.w3.org/2000/svg",svg=document.createElementNS(NS,"svg");svg.setAttribute("viewBox","-16 -12 138 162");svg.setAttribute("role","img");svg.setAttribute("aria-label",d.name+" 동작 애니메이션");wrap.appendChild(svg);
     const stat=el("div","dstat","");wrap.appendChild(stat);b.appendChild(wrap);
     const ctl=el("div","actions"),go=el("button","btn primary","▶ 따라하기 시작"),sp=el("button","btn","천천히 보기");ctl.appendChild(go);ctl.appendChild(sp);b.appendChild(ctl);
     const sub=el("p","muted",d.sub+" · "+d.reps);sub.style.cssText="margin:0;font-size:.9rem;text-align:center";b.insertBefore(sub,ctl);
