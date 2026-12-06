@@ -1157,11 +1157,18 @@ async function loadModel(){
   }catch(e){console.error(e);setStatus("AI 불러오기 실패","err");
     $("homeErr").hidden=false;$("homeErr").textContent="AI 모델을 불러오지 못했어요. Chrome이나 Safari 브라우저에서 열어 주세요. (카카오톡·인스타그램 같은 앱 안 브라우저에서는 AI가 안 켜질 수 있어요.) 그래도 안 되면 인터넷 연결을 확인하고 새로고침해 주세요.";}
 }
-const modelP=window.tf?new Promise(r=>setTimeout(r,2200)).then(loadModel):(setStatus("AI 불러오기 실패","err"),Promise.resolve());
-modelP.finally(()=>window.hideSplash&&window.hideSplash());
+/* AI는 '영상 고르기'를 누르는 순간 켠다(사진첩 창이 떠 있는 동안 준비돼서, 홈 화면이 굳지 않아요).
+   파일은 미리 받아 두기만 해서 첫 터치 반응에는 영향이 없다 */
+let modelP=null;
+function startModel(){if(modelP)return modelP;
+  modelP=window.tf?new Promise(r=>setTimeout(r,30)).then(loadModel):(setStatus("AI 불러오기 실패","err"),Promise.resolve());
+  modelP.finally(()=>window.hideSplash&&window.hideSplash());return modelP}
+["pointerdown","click"].forEach(ev=>$("pickBtn").addEventListener(ev,()=>{startModel()},{passive:true}));
+setStatus("AI 대기 중 · 영상을 고르면 켜져요","");
+setTimeout(()=>{try{fetch("model/model.json").then(r=>r.json()).then(j=>(j.weightsManifest||[]).flatMap(g=>g.paths).forEach(p=>fetch("model/"+p).catch(()=>{}))).catch(()=>{})}catch{}},3000);
 /* 인트로·자막 화면처럼 사람이 없는 장면을 건너뛰고, 선수가 처음 나오는 장면을 찾는다 */
 async function autoFind(){
-  await modelP;if(!model)return 0;
+  await startModel();if(!model)return 0;
   const dur=vid.duration||0,pts=[0,0.5];for(let t=1;t<Math.min(dur,40);t+=1)pts.push(t);
   const mySt=state;
   for(const t of pts){
@@ -3190,10 +3197,10 @@ function renderCompare(an,S){
   const box=$("cmpList"),card=$("cmpCard");if(!box||!card)return;
   box.innerHTML="";
   const sw=an.swings.filter(s=>state.mode!=="PITCHING"||swingLevel(s)[0]!=="측정 부족");
-  let shown=0;
+  let shown=0,shownPro=false;
   for(const m of CMP[state.mode]||[]){
     const vals=sw.map(m.get).filter(v=>v!=null&&!Number.isNaN(v));
-    if(!vals.length)continue;shown++;
+    if(!vals.length)continue;shown++;if(m.pro)shownPro=true;
     const med=median(vals),pos=v=>Math.max(0,Math.min(100,(v-m.min)/(m.max-m.min)*100));
     const inside=med>=m.lo&&med<=m.hi,col=inside?"good":(Math.abs(med-(med<m.lo?m.lo:m.hi))/(m.max-m.min)<.12?"watch":"alert");
     const side=med<m.lo?"낮아요":"높아요";
@@ -3210,7 +3217,7 @@ function renderCompare(an,S){
       <div class="cmp-scale num"><span>${m.fmt(m.min)}</span><span>${nIn} / ${vals.length}개 동작이 범위 안</span><span>${m.fmt(m.max)}</span></div>`;
     box.appendChild(row)}
   card.hidden=!shown;
-  const pr=(CMP[state.mode]||[]).some(m=>m.pro);$("cmpPro").hidden=!pr||!shown}
+$("cmpPro").hidden=!shownPro}
 
 /* ===== 훈련 드릴 화면 ===== */
 const drillsFor=(k,mode)=>DRILLS.filter(d=>d.mode===mode&&d.key===k);
