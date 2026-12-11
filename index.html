@@ -744,6 +744,12 @@ details.adv .switch{border-top:1px solid var(--line);padding-top:12px;margin-top
       <div id="consBars" style="display:flex;flex-direction:column;gap:8px"></div>
       <p class="disc">동작이 3개 이상일 때만 계산해요. 점수가 높을수록 매번 비슷한 자세로 움직였다는 뜻이에요. 영상 각도와 화질의 영향도 받아요.</p>
     </div>
+    <div class="card" id="memoCard" data-rt="sum" hidden>
+      <h3>음성 메모</h3>
+      <p class="muted" style="margin:0;font-size:.86rem">코치나 부모님이 말로 남긴 피드백을 이 기록에 붙여 둘 수 있어요. 기기 안에만 저장돼요.</p>
+      <button type="button" class="btn primary" id="memoBtn">🎙 음성 메모 남기기</button>
+    </div>
+
     <div class="card" id="pcCard" data-rt="sum" hidden>
       <h3>이전 기록과 비교</h3>
       <p class="muted" style="margin:0;font-size:.86rem">같은 선수의 이전 기록과 지표 변화, 핵심 순간 사진을 나란히 볼 수 있어요.</p>
@@ -2773,6 +2779,43 @@ async function captureKey(rid,an){
 function markKey(id){try{
   if(CLOUD.ready){const r=CLOUD.sess.find(x=>x.id===id);if(r){r.key=1;cloudWrite(`${cloudBase()}/sessions/${id}`,r)}return}
   const l=store.get("pb_sessions_"+state.pid,[]),r=l.find(x=>x.id===id);if(r){r.key=1;localStorage.setItem("pb_sessions_"+state.pid,JSON.stringify(l))}}catch{}}
+/* ===== 음성 메모: 코치·부모의 말을 기록에 붙여 기기 안에만 저장 ===== */
+const MEMOS={db:null,
+  open(){return this.db||(this.db=new Promise((res,rej)=>{const r=indexedDB.open("playball_memos",1);r.onupgradeneeded=()=>r.result.createObjectStore("m",{keyPath:"sid"});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}))},
+  async tx(mode,fn){const d=await this.open();return new Promise((res,rej)=>{const t=d.transaction("m",mode),st=t.objectStore("m");const out=fn(st);t.oncomplete=()=>res(out&&out.result);t.onerror=()=>rej(t.error)})},
+  put(v){return this.tx("readwrite",st=>st.put(v))},get(id){return this.tx("readonly",st=>st.get(id))},del(id){return this.tx("readwrite",st=>st.delete(id))},
+  async prune(keep=60){const all=await this.tx("readonly",st=>st.getAll())||[];all.sort((p,q)=>q.ts-p.ts);for(const v of all.slice(keep))await this.del(v.sid)}};
+function openMemo(rid){
+  const MAXS=60;let rec=null,stream=null,chunks=[],t0=0,tick=0,au=null,url=null;
+  const cleanup=()=>{clearInterval(tick);try{if(rec&&rec.state!=="inactive"){rec.ondataavailable=null;rec.onstop=null;rec.stop()}}catch{}try{stream&&stream.getTracks().forEach(t=>t.stop())}catch{}stream=null;rec=null;try{au&&au.pause()}catch{}if(url){URL.revokeObjectURL(url);url=null}};
+  openSheet("음성 메모",async b=>{
+    const msg=el("p","disc"),tm=el("div");tm.className="num";tm.style.cssText="font-size:1.6rem;font-weight:800;text-align:center;margin:10px 0";tm.textContent="0:00";
+    const row=el("div","angtabs");row.style.justifyContent="center";
+    const bRec=el("button",null,"● 녹음 시작"),bPlay=el("button",null,"▶ 듣기"),bDel=el("button",null,"지우기");[bRec,bPlay,bDel].forEach(x=>x.type="button");
+    bRec.setAttribute("aria-pressed","true");row.append(bRec,bPlay,bDel);b.append(tm,row,msg);
+    const fmt=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,"0")}`;
+    let cur=null;try{cur=await MEMOS.get(rid)}catch{}
+    const refresh=()=>{bPlay.hidden=bDel.hidden=!cur;if(cur){tm.textContent=fmt(cur.dur||0);msg.textContent="저장된 메모가 있어요. 다시 녹음하면 덮어써요."}else msg.textContent="말한 내용이 이 기기에만 저장돼요. 최대 1분까지 녹음할 수 있어요."};refresh();
+    const stop=()=>{if(rec&&rec.state==="recording")rec.stop()};
+    bRec.onclick=async()=>{
+      if(rec&&rec.state==="recording"){stop();return}
+      if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||typeof MediaRecorder==="undefined"){msg.textContent="이 기기에서는 녹음을 지원하지 않아요.";return}
+      try{stream=await navigator.mediaDevices.getUserMedia({audio:true})}catch{msg.textContent="마이크를 쓸 수 있게 허용해 주세요. 허용하지 않으면 녹음할 수 없어요.";return}
+      const mt=["audio/mp4","audio/webm;codecs=opus","audio/webm"].find(t=>MediaRecorder.isTypeSupported?.(t))||"";
+      try{rec=new MediaRecorder(stream,mt?{mimeType:mt}:{})}catch{rec=new MediaRecorder(stream)}
+      chunks=[];rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
+      rec.onstop=async()=>{clearInterval(tick);const dur=Math.min(MAXS,(performance.now()-t0)/1000);try{stream.getTracks().forEach(t=>t.stop())}catch{}
+        const blob=new Blob(chunks,{type:(rec&&rec.mimeType||mt||"audio/webm").split(";")[0]});rec=null;bRec.textContent="● 다시 녹음";bRec.setAttribute("aria-pressed","true");
+        if(blob.size>0){try{cur={sid:rid,pid:state.pid,ts:Date.now(),blob,dur:Math.round(dur*10)/10};await MEMOS.put(cur);MEMOS.prune(60).catch(()=>{});refresh();tm.textContent=fmt(dur);msg.textContent="저장했어요.";updateMemoBtns(rid)}catch(err){console.error(err);msg.textContent="메모를 저장하지 못했어요."}}};
+      t0=performance.now();rec.start();bRec.textContent="■ 녹음 끝내기";tm.textContent="0:00";msg.textContent="녹음 중이에요…";
+      tick=setInterval(()=>{const s=(performance.now()-t0)/1000;tm.textContent=fmt(s);if(s>=MAXS)stop()},250)};
+    bPlay.onclick=()=>{if(!cur)return;if(au&&!au.paused){au.pause();bPlay.textContent="▶ 듣기";return}
+      if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(cur.blob);au=new Audio(url);au.onended=()=>{bPlay.textContent="▶ 듣기"};au.play().then(()=>{bPlay.textContent="❚❚ 멈춤"}).catch(()=>{msg.textContent="재생하지 못했어요."})};
+    bDel.onclick=async()=>{try{await MEMOS.del(rid)}catch{}cur=null;tm.textContent="0:00";refresh();updateMemoBtns(rid)};
+    const obs=setInterval(()=>{if($("sheet").hidden){clearInterval(obs);cleanup()}},400)})}
+async function updateMemoBtns(rid){let m=null;try{m=await MEMOS.get(rid)}catch{}
+  document.querySelectorAll(`[data-memo="${rid}"]`).forEach(bt=>{bt.textContent=m?"🎙 음성 메모 듣기":"🎙 음성 메모 남기기"})}
+function showMemoCard(rid){const c=$("memoCard");c.hidden=false;const bt=$("memoBtn");bt.dataset.memo=rid;bt.onclick=()=>openMemo(rid);updateMemoBtns(rid)}
 function showPcCard(rid){const rec=sessions(state.pid).find(x=>x.id===rid);if(!rec)return;
   const n=sessions(state.pid).filter(x=>x.mode===rec.mode&&x.id!==rid&&x.key).length;$("pcCard").hidden=!n;if(n)$("pcBtn").onclick=()=>openCompare(rid)}
 /* ===== 스냅샷 위 그리기 (선 · 각도 · 글자) ===== */
@@ -2903,7 +2946,7 @@ function saveSession(S){
   const rec={id:String(Date.now()),pid,ts:Date.now(),mode:state.mode,video:state.name,n:S.n,flagged:S.flaggedN,avg:S.avg,lv,lvKey:k,q:Q.score,qg:Q.grade,
     spAvg:sp.length?median(sp):null,spMax:sp.length?Math.max(...sp):null,spN:sp.length,cons:state.cons?state.cons.score:null,img,
     review:null,med:Object.fromEntries(Object.entries(S.med).filter(([,v])=>v!=null).map(([k,v])=>[k,Math.round(v*1000)/1000])),focus:state.C&&state.C.focus?state.C.focus.k:null};
-  state.lastRecId=rec.id;
+  state.lastRecId=rec.id;try{showMemoCard(rec.id)}catch(err){console.error(err)}
   if(state.clips&&state.clips.length){rec.clipN=state.clips.length;const cl=state.clips;state.clips=null;
     CLIPS.put({sid:rec.id,pid,ts:rec.ts,clips:cl}).then(()=>CLIPS.prune(30)).catch(err=>console.error(err))}
   if(CLOUD.ready){CLOUD.sess.push(rec);cloudWrite(`${cloudBase()}/sessions/${rec.id}`,rec);
@@ -2963,6 +3006,7 @@ function renderHistory(){
     meta.append(top,el("span","muted",`동작 ${x.n}회 · 부하 ${x.avg==null?"-":Math.round(x.avg)+"%"} · 신뢰도 ${x.qg||"-"}${x.cons!=null?` · 일관성 ${x.cons}점`:""}`));
     if(x.pt&&Object.keys(x.pt).length)meta.appendChild(Object.assign(el("span","num",Object.entries(x.pt).map(([c,v])=>`${PTN[c]||c} ${v.n}개${v.n>=3?" "+Math.round(v.avg)+"km/h":""}`).join(" · ")),{style:"font-size:.78rem"}));
     if(x.spAvg)meta.appendChild(el("span","num",`구속 약 ${Math.round(x.spAvg)}km/h (최고 ${Math.round(x.spMax)})`));
+    {const mb=el("button","phbtn","🎙 음성 메모");mb.type="button";mb.dataset.memo=x.id;mb.style.cssText="font-size:.78rem;padding:2px 0;align-self:flex-start";mb.onclick=ev=>{ev.stopPropagation();openMemo(x.id)};meta.appendChild(mb);updateMemoBtns(x.id)}
     if(x.clipN){const bt=el("button","phbtn","▶ 느린 영상 보기");bt.type="button";bt.style.cssText="font-size:.78rem;padding:2px 0;align-self:flex-start";bt.onclick=ev=>{ev.stopPropagation();openClips(x)};meta.appendChild(bt)}
     if(x.review)meta.appendChild(Object.assign(el("span","muted",`슬로모션 점검: ${x.review.fix.length?"고칠 점 "+x.review.fix.join(", "):"고칠 점 없음"}`),{style:"font-size:.76rem"}));
     if(x.video)meta.appendChild(Object.assign(el("span","muted",x.video),{style:"font-size:.74rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"}));
