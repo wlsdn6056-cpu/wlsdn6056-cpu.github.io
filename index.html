@@ -2813,6 +2813,51 @@ function openAnnotate(k,done){
     cv.onpointerup=cv.onpointercancel=e=>{if(cur){const d=Math.hypot((cur.p[1][0]-cur.p[0][0])*240,(cur.p[1][1]-cur.p[0][1])*320);if(d>6)ann.push(cur);cur=null;paint()}};
     bu.onclick=()=>{if(pend.length)pend.pop();else ann.pop();paint()};bc.onclick=()=>{ann.length=0;pend=[];paint()};
     bd.onclick=async()=>{k.ann=ann;try{await KEYS.put(k)}catch(err){console.error(err)}done()}})}
+/* ===== 클립 두 개 나란히 비교 (릴리스·콘택트 순간 기준 동기화) ===== */
+async function openClipCompare(cur,prev,back){
+  let A=null,B=null;try{[A,B]=await Promise.all([CLIPS.get(prev.id),CLIPS.get(cur.id)])}catch(err){console.error(err)}
+  const lbl=cur.mode==="PITCHING"?"릴리스":"콘택트",ok=v=>v&&v.clips&&v.clips.length;
+  if(!ok(A)||!ok(B)){openSheet("영상 나란히 비교",b=>b.appendChild(el("p","muted","두 기록 모두 이 기기에 저장된 영상이 있어야 비교할 수 있어요.")));return}
+  const key=c=>{const p=(c.meta.phases||[]).find(q=>q.l===lbl&&q.t!=null)||(c.meta.phases||[]).filter(q=>q.t!=null)[0];return p?p.t:c.meta.dur/2};
+  let ia=0,ib=0,VA=null,VB=null,raf=0,paused=true,rate=.25,u=0,urg=[0,1],drag=false;const urls=[];
+  const mkV=cl=>{const V=document.createElement("video");V.muted=true;V.playsInline=true;V.setAttribute("playsinline","");V.preload="auto";V.style.cssText="position:fixed;left:0;bottom:0;width:2px;height:2px;opacity:.01;pointer-events:none";document.body.appendChild(V);const u2=URL.createObjectURL(cl.blob);urls.push(u2);V.src=u2;return V};
+  openSheet("영상 나란히 비교",body=>{
+    body.innerHTML=`<div class="pcgrid" id="ccGrid"><figure><canvas id="ccA" role="img" aria-label="이전 영상"></canvas><figcaption id="ccCa"></figcaption></figure><figure><canvas id="ccB" role="img" aria-label="이번 영상"></canvas><figcaption id="ccCb"></figcaption></figure></div>
+      <div class="angtabs" style="justify-content:center;margin-bottom:8px">${[.25,.5,1].map(r=>`<button type="button" data-r="${r}" aria-pressed="${r===.25}">${r}배</button>`).join("")}<button type="button" id="ccPP" aria-pressed="true">재생</button><button type="button" id="ccSk" aria-pressed="true">관절선</button></div>
+      <div style="display:flex;gap:6px;align-items:center"><button type="button" class="btn" id="ccPrev" aria-label="한 프레임 뒤로" style="padding:7px 12px">◀</button><input type="range" id="ccSeek" min="0" max="1000" value="0" aria-label="재생 위치" style="flex:1;min-width:0"><button type="button" class="btn" id="ccNext" aria-label="한 프레임 앞으로" style="padding:7px 12px">▶</button></div>
+      <div id="ccSel" style="display:flex;gap:8px;margin-top:8px"></div>
+      <p class="disc">두 영상을 ${lbl} 순간에 맞춰 같이 움직여요. 촬영 각도·거리가 다르면 자세가 달라 보일 수 있어요.</p>`;
+    const cA=body.querySelector("#ccA"),cB=body.querySelector("#ccB"),pp=body.querySelector("#ccPP"),sk=body.querySelector("#ccSeek");let showSk=true;
+    const setup=()=>{
+      for(const V of[VA,VB])if(V){try{V.pause();V.remove()}catch{}}
+      const ca=A.clips[ia],cb=B.clips[ib];VA=mkV(ca);VB=mkV(cb);
+      cA.width=ca.meta.cw;cA.height=ca.meta.ch;cB.width=cb.meta.cw;cB.height=cb.meta.ch;
+      const ka=key(ca),kb=key(cb);urg=[-Math.min(ka,kb),Math.min(ca.meta.dur-ka,cb.meta.dur-kb)];u=urg[0];
+      body.querySelector("#ccCa").textContent=`Before · ${fmtDate(prev.ts)}`;body.querySelector("#ccCb").textContent=`After · ${fmtDate(cur.ts)}`;
+      ca._k=ka;cb._k=kb;seek(u)};
+    const seek=t=>{u=clamp(t,urg[0],urg[1]);const ca=A.clips[ia],cb=B.clips[ib];try{VA.currentTime=ca._k+u;VB.currentTime=cb._k+u}catch{}};
+    const stop=()=>{if(!paused){paused=true;VA.pause();VB.pause();pp.textContent="재생";pp.setAttribute("aria-pressed","false")}};
+    const play=()=>{if(u>=urg[1]-.03)seek(urg[0]);paused=false;VA.playbackRate=VB.playbackRate=rate;VA.play().catch(()=>{});VB.play().catch(()=>{});pp.textContent="일시정지";pp.setAttribute("aria-pressed","true")};
+    pp.onclick=()=>paused?play():stop();
+    body.querySelectorAll("[data-r]").forEach(bt=>bt.onclick=()=>{rate=+bt.dataset.r;VA.playbackRate=VB.playbackRate=rate;body.querySelectorAll("[data-r]").forEach(o=>o.setAttribute("aria-pressed",o===bt?"true":"false"))});
+    body.querySelector("#ccSk").onclick=e=>{showSk=!showSk;e.currentTarget.setAttribute("aria-pressed",showSk?"true":"false")};
+    const step=d=>{stop();seek(u+d)};body.querySelector("#ccPrev").onclick=()=>step(-1/30);body.querySelector("#ccNext").onclick=()=>step(1/30);
+    sk.oninput=()=>{drag=true;stop();seek(urg[0]+sk.value/1000*(urg[1]-urg[0]))};sk.onchange=()=>{drag=false};
+    /* 어느 동작을 비교할지: 동작이 여러 개인 기록만 고르게 한다 */
+    const sel=body.querySelector("#ccSel");
+    [[A,"이전 영상",i=>{ia=i}],[B,"이번 영상",i=>{ib=i}]].forEach(([v,t,set])=>{if(v.clips.length<2)return;const s=el("select");s.setAttribute("aria-label",t+" 동작 선택");s.style.flex="1";v.clips.forEach((c,i)=>{const o=el("option",null,`${t} · #${c.n}`);o.value=i;s.appendChild(o)});s.onchange=()=>{set(+s.value);stop();setup()};sel.appendChild(s)});
+    const dr=(cv,V,cl,tOff)=>{const x=cv.getContext("2d"),m=cl.meta;try{x.drawImage(V,0,0,cv.width,cv.height)}catch{}
+      if(showSk&&m.PL&&m.PL.length){const t=cl._k+u-0;let q=null,bd=.2;for(const e of m.PL){const d=Math.abs(e.t-t);if(d<bd){bd=d;q=e}}
+        if(q)drawSkeleton(x,q.kp.map(p=>[p[0],p[1]]),q.kp.map(p=>p[2]>=.3),1,tOff,3)}
+      x.save();x.setLineDash([5,5]);x.strokeStyle="rgba(255,255,255,.0)";x.restore()};
+    const loop=()=>{
+      if($("sheet").hidden){for(const V of[VA,VB])try{V.pause();V.remove()}catch{}urls.forEach(x=>URL.revokeObjectURL(x));cancelAnimationFrame(raf);return}
+      if(!paused){const ca=A.clips[ia];u=VA.currentTime-ca._k;if(u>=urg[1]-.02||VA.ended||VB.ended){stop();u=urg[1]}
+        else{const cb=B.clips[ib],want=cb._k+u;if(Math.abs(VB.currentTime-want)>.1)try{VB.currentTime=want}catch{}}}
+      if(!drag&&urg[1]>urg[0])sk.value=Math.round(clamp((u-urg[0])/(urg[1]-urg[0]),0,1)*1000);
+      dr(cA,VA,A.clips[ia],"#FF9F43");dr(cB,VB,B.clips[ib],"#3DDC97");raf=requestAnimationFrame(loop)};
+    const start=()=>{setup();raf=requestAnimationFrame(loop);setTimeout(()=>{if(!$("sheet").hidden&&paused&&u<=urg[0]+.01)play()},400)};
+    start()})}
 async function openCompare(curId){
   const pid=state.pid||curPlayer().id,all=sessions(pid),cur=all.find(x=>x.id===curId);if(!cur)return;
   const cands=all.filter(x=>x.mode===cur.mode&&x.id!==curId&&x.key).sort((a,b)=>b.ts-a.ts);
@@ -2827,7 +2872,7 @@ async function openCompare(curId){
     const rows=el("div","pcrows"),grid=el("div","pcgrid"),tg=el("label","check"),cb=el("input");cb.type="checkbox";cb.checked=true;tg.appendChild(cb);tg.appendChild(el("span",null,"관절선 겹쳐 보기"));
     const tg2=el("label","check"),cb2=el("input");cb2.type="checkbox";cb2.checked=true;tg2.appendChild(cb2);tg2.appendChild(el("span",null,"관절 각도 숫자 보기"));
     const tg3=el("label","check"),cb3=el("input");cb3.type="checkbox";tg3.appendChild(cb3);tg3.appendChild(el("span",null,"어깨·엉덩이 각도도 보기"));
-    b.appendChild(rows);b.appendChild(grid);b.appendChild(tg);b.appendChild(tg2);b.appendChild(tg3);
+    b.appendChild(rows);b.appendChild(grid);b.appendChild(tg);b.appendChild(tg2);b.appendChild(tg3);const vb=el("div");vb.style.cssText="margin-top:10px";b.appendChild(vb);
     b.appendChild(el("p","disc",`2D 영상 기반 참고 지표예요. 촬영 각도·거리가 다르면 숫자와 자세가 달라 보일 수 있어요. 사진은 대표 동작 하나의 ${ck.lbl} 순간이에요.`));
     const draw=(cv,k,col)=>{const im=new Image();im.onload=()=>{cv.width=240;cv.height=320;const x=cv.getContext("2d");x.drawImage(im,0,0);
       const kp=k.kp.map(q=>[q[0]*240,q[1]*320]),va=k.kp.map(q=>q[2]>.3);if(cb.checked)drawSkeleton(x,kp,va,1,col,3);if(cb2.checked)drawAngles(x,kp,va,1,10.5,cb3.checked?[0,1,2,3,4,5,6,7]:[0,1,2,3]);drawAnn(x,k.ann,240,320)};im.src=k.img};
@@ -2846,7 +2891,10 @@ async function openCompare(curId){
       for(const[k2,r,t]of[[pk,pr,"Before"],[ck,cur,"After"]]){const f=el("figure"),cv=el("canvas");cv.setAttribute("role","img");cv.setAttribute("aria-label",`${t} ${fmtDate(r.ts)} ${k2.lbl} 순간`);
         f.appendChild(cv);f.appendChild(el("figcaption",null,`${t} · ${fmtDate(r.ts)}`));
         const eb=el("button","pcedit","✎ 그리기");eb.type="button";eb.setAttribute("aria-label",`${t} 사진에 그리기`);eb.onclick=()=>openAnnotate(k2,()=>openCompare(curId));f.appendChild(eb);grid.appendChild(f)}
-      redraw()}
+      redraw();
+      vb.innerHTML="";(async()=>{let a2=null,b2=null;try{[a2,b2]=await Promise.all([CLIPS.get(pr.id),CLIPS.get(cur.id)])}catch{}
+        if(a2&&a2.clips&&a2.clips.length&&b2&&b2.clips&&b2.clips.length){const bt=el("button","btn primary","▶ 영상으로 나란히 비교");bt.type="button";bt.style.cssText="width:100%;padding:11px";bt.onclick=()=>openClipCompare(cur,pr);vb.appendChild(bt)}
+        else vb.appendChild(el("p","disc","두 기록 모두 느린 영상이 이 기기에 저장돼 있으면 영상으로도 나란히 비교할 수 있어요."))})()}
     sel.onchange=paint;paint()})}
 function saveSession(S){
   const pid=state.pid,list=sessions(pid),Q=state.Q||{},sp=(state.throws||[]).filter(x=>x.kmh).map(x=>x.kmh),[lv,k]=verdictOf(S,state.Q);
