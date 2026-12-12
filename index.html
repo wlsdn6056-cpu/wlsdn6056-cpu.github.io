@@ -1298,15 +1298,16 @@ function drawSkeleton(ctx,kp,valid,s,color,lw=3,hot){
   /* 근육 모양 뼈대: 팔다리는 가운데가 불룩한 방추형, 몸통은 가는 선, 관절은 흰 점 + 색 테두리 */
   const LIMB={"5-7":1,"7-9":.78,"6-8":1,"8-10":.78,"11-13":1.35,"13-15":.95,"12-14":1.35,"14-16":.95};
   ctx.save();ctx.lineCap="round";ctx.lineJoin="round";
+  const RED="#E5484D",BLU="#3B82F6",sc=i=>i%2?BLU:RED;   /* 왼쪽 몸은 파랑, 오른쪽 몸은 빨강 */
   const hx=(a,b)=>hot&&(hot[a+"-"+b]||hot[b+"-"+a]);
   for(const[a,b]of SKELETON){if(!(valid[a]&&valid[b]))continue;
-    const x1=kp[a][0]*s,y1=kp[a][1]*s,x2=kp[b][0]*s,y2=kp[b][1]*s,h=hx(a,b),c=h||color,w=LIMB[a+"-"+b];
+    const x1=kp[a][0]*s,y1=kp[a][1]*s,x2=kp[b][0]*s,y2=kp[b][1]*s,h=hx(a,b)?"#FFB020":null,c=h||(a===5&&b===6||a===11&&b===12?"#E5E7EB":sc(Math.max(a,b)>12&&a%2===b%2?a:(a%2===b%2?a:b))),w=LIMB[a+"-"+b];
     if(!w){ctx.strokeStyle=c;ctx.lineWidth=lw*.8;ctx.globalAlpha=.9;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();ctx.globalAlpha=1;continue}
-    const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy);if(L<2)continue;const nx=-dy/L,ny=dx/L,t=lw*(h?1.9:1.6)*w*(L>40?1:.8),m=.4;
+    const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy);if(L<2)continue;const nx=-dy/L,ny=dx/L,t=lw*(h?1.3:1)*w*(L>40?1:.8)*.62,m=.4;
     const mx=x1+dx*m,my=y1+dy*m,e=lw*.45;
     ctx.beginPath();ctx.moveTo(x1+nx*e,y1+ny*e);ctx.quadraticCurveTo(mx+nx*t*1.6,my+ny*t*1.6,x2+nx*e*.7,y2+ny*e*.7);ctx.lineTo(x2-nx*e*.7,y2-ny*e*.7);ctx.quadraticCurveTo(mx-nx*t*1.6,my-ny*t*1.6,x1-nx*e,y1-ny*e);ctx.closePath();
     ctx.globalAlpha=.82;ctx.fillStyle=c;ctx.fill();ctx.globalAlpha=.95;ctx.strokeStyle="rgba(255,255,255,.85)";ctx.lineWidth=Math.max(1,lw*.35);ctx.stroke();ctx.globalAlpha=1}
-  for(let i=5;i<17;i++)if(valid[i]){const x=kp[i][0]*s,y=kp[i][1]*s;ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(x,y,lw*1.35,0,7);ctx.fill();ctx.strokeStyle=color;ctx.lineWidth=Math.max(1.2,lw*.6);ctx.stroke()}
+  for(let i=5;i<17;i++)if(valid[i]){const x=kp[i][0]*s,y=kp[i][1]*s;ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(x,y,lw*1.35,0,7);ctx.fill();ctx.strokeStyle=sc(i);ctx.lineWidth=Math.max(1.2,lw*.6);ctx.stroke()}
   ctx.restore()}
 function pixelateFaces(ctx,list,s){
   for(const p of list){
