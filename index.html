@@ -698,6 +698,12 @@ details.adv .switch{border-top:1px solid var(--line);padding-top:12px;margin-top
 
     <div class="rtabs" id="rTabs" role="tablist"><button type="button" role="tab" data-t="sum" aria-selected="true">핵심 요약</button><button type="button" role="tab" data-t="det" aria-selected="false">상세 지표</button><button type="button" role="tab" data-t="clips" aria-selected="false">동작별 영상</button></div>
 
+    <div class="card" data-rt="sum">
+      <h3>코칭 포인트</h3>
+      <ul class="tips" id="rTips" hidden></ul>
+      <div id="rCoach" class="coach"></div>
+    </div>
+
     <div class="card" id="speedCard" data-rt="sum" hidden>
       <h3>구속 (추정)</h3>
       <div class="stats">
@@ -761,11 +767,6 @@ details.adv .switch{border-top:1px solid var(--line);padding-top:12px;margin-top
       <button type="button" class="btn primary" id="pcBtn">이전 기록과 비교하기</button>
     </div>
 
-    <div class="card" data-rt="sum">
-      <h3>코칭 포인트</h3>
-      <ul class="tips" id="rTips" hidden></ul>
-      <div id="rCoach" class="coach"></div>
-    </div>
 
     <div class="card report" data-rt="sum">
       <h3>리포트 공유</h3>
@@ -979,7 +980,9 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function angle3(a,b,c){const v1=[a[0]-b[0],a[1]-b[1]],v2=[c[0]-b[0],c[1]-b[1]];
   const cos=(v1[0]*v2[0]+v1[1]*v2[1])/(Math.hypot(...v1)*Math.hypot(...v2)+1e-9);return Math.acos(clamp(cos,-1,1))*180/Math.PI}
 const severity=(v,s,d)=>clamp((v-s)/(d-s),0,1);
-function swingLevel(s){if(s&&s.mode==="PITCHING"&&s.snap&&s.snap.elbowH==null)return["측정 부족","idle"];return levelOf(s.scoreMax)}
+const svKey=sv=>sv<=0.001?"good":sv<.5?"watch":"alert",svWord=sv=>sv<=0.001?"좋음":sv<.5?"관찰":"주의";   /* 권장 범위 안이면 좋음, 벗어나면 관찰, 많이 벗어나면 주의 */
+const svPos=sv=>sv<=0.001?.12:sv<.5?.27+sv*.46:Math.min(.88,.52+(sv-.5)*.72);   /* 막대 위 점 위치(양끝에서 잘리지 않게 0.12~0.88) */
+function swingLevel(s){if(s&&s.mode==="PITCHING"&&s.snap&&s.snap.elbowH==null)return["측정 부족","idle"];const b=levelOf(s.scoreMax);return(b[1]==="good"&&s.flags&&s.flags.length)?["관찰","watch"]:b}
 function levelOf(score){if(score==null)return["대기","idle"];if(score<25)return["양호","good"];if(score<50)return["관찰","watch"];return["주의","alert"]}
 function median(a){a=a.filter(v=>v!=null&&!Number.isNaN(v)).sort((x,y)=>x-y);if(!a.length)return null;const m=a.length>>1;return a.length%2?a[m]:(a[m-1]+a[m])/2}
 function pct(a,p){a=[...a].sort((x,y)=>x-y);if(!a.length)return 0;const i=(a.length-1)*p/100,lo=Math.floor(i),hi=Math.ceil(i);return a[lo]+(a[hi]-a[lo])*(i-lo)}
@@ -1189,7 +1192,7 @@ if(saved.dist!=null){const opt=[...$("pDist").options].some(o=>o.value===String(
 function syncCustom(){$("distCustomBox").hidden=$("pDist").value!=="custom"}
 $("pDist").addEventListener("change",()=>{syncCustom();if($("pDist").value==="custom")$("distCustom").focus()});syncCustom();
 function distValue(){const v=$("pDist").value;if(v!=="custom")return v;const n=+String($("distCustom").value).replace(",",".");return n>=4&&n<=20?String(Math.round(n*10)/10):"bad"}
-function syncDistErr(){$("distErr").hidden=distValue()!=="bad"}
+function syncDistErr(){$("distErr").hidden=!(distValue()==="bad"&&String($("distCustom").value).trim()!=="")}
 $("distCustom").addEventListener("input",syncDistErr);$("pDist").addEventListener("change",syncDistErr);
 function syncDist(){const pit=document.querySelector("input[name=mode]:checked").value==="PITCHING";$("distField").hidden=!pit;$("ballField").hidden=pit}
 document.querySelectorAll("input[name=mode]").forEach(r=>r.addEventListener("change",syncDist));syncDist();
@@ -1475,6 +1478,7 @@ $("sampleBtn").addEventListener("click",async()=>{
   const b=$("sampleBtn"),old=b.textContent;b.disabled=true;b.textContent="샘플 영상 받는 중…";$("homeErr").hidden=true;
   try{const r=await fetch(SAMPLE_URL);if(!r.ok)throw new Error("HTTP "+r.status);const bl=await r.blob();
     const f=new File([bl],"샘플_투구영상.mp4",{type:"video/mp4"});
+    try{document.querySelector("input[name=mode][value=PITCHING]").checked=true;syncDist();syncHome()}catch{}
     await loadFile(f,{mode:"PITCHING",hand:"R",dist:"0",ballOnly:true,sample:true})}
   catch(err){console.error(err);const el=$("homeErr");el.hidden=false;el.textContent="샘플 영상을 받지 못했어요. 인터넷 연결을 확인하고 다시 눌러주세요."}
   finally{b.disabled=false;b.textContent=old}});
@@ -1499,7 +1503,7 @@ async function loadFile(f,over){
   $("pickT").value=vid.duration?Math.round(st0/vid.duration*1000):0;await pickAt(+$("pickT").value);
   if(st0>0&&state.cands&&state.cands.length&&state.sel==null)$("pickMsg").textContent=`앞부분 인트로를 건너뛰고 ${fmt(st0)} 장면에서 ${state.cands.length}명을 찾았어요. 분석할 선수를 터치하세요.`;
   if(state.sample&&state.cands&&state.cands.length){if(state.sel==null){let bi=0;state.cands.forEach((c,i)=>{if(c.box[3]-c.box[1]>state.cands[bi].box[3]-state.cands[bi].box[1])bi=i});state.sel=bi;drawPick()}
-    const m=$("pickMsg");m.hidden=false;m.textContent="샘플 영상이에요. 선수를 자동으로 골라 두었어요. 아래 '분석 시작'을 눌러주세요."}
+    const m=$("pickMsg");m.hidden=false;m.textContent="샘플 영상이에요. 선수를 자동으로 골라 두었어요. 아래 '이 선수로 분석 시작'을 눌러주세요."}
 }
 
 /* --- 2. 선수 선택 --- */
@@ -1705,7 +1709,7 @@ function renderResult(complete){
 
   const prevS=sessions(state.pid).filter(x=>x.mode===state.mode&&x.avg!=null).at(-1);
   if(prevS&&S.avg!=null){const d=S.avg-prevS.avg,tr=d<-2?"개선":(d>2?"악화":"유지");
-    $("rTrend").textContent=`지난 기록(${fmtDate(prevS.ts)}) 대비 부하 지수 ${d>=0?"+":""}${Math.round(d)}%p · ${tr}`}
+    $("rTrend").textContent=`지난 기록(${fmtDate(prevS.ts)}) 대비 부하 지수 ${d>=0?"+":""}${Math.round(d)}%p · ${tr}.`}
   else $("rTrend").textContent=S.n?"첫 기록이에요. 다음 분석부터 변화를 비교해 드려요.":"";
   {const el=$("rTrend");el.textContent=(el.textContent+" "+NT).trim()}   /* 제외·측정 부족 안내를 지난 기록 비교 뒤에 붙인다 */
 
@@ -1716,16 +1720,16 @@ function renderResult(complete){
       document.querySelectorAll(".sw").forEach(x=>x.classList.remove("hl"));el?.classList.add("hl")};tl.appendChild(b)});
 
   const M=S.med,L=LIMITS,rows=[];
-  const dot=sv=>sv==null?"":`<span class="dot" style="background:var(--${sv<.25?"good":sv<.5?"watch":"alert"})"></span>`;
+  const dot=sv=>sv==null?"":`<span class="dot" style="background:var(--${svKey(sv)})"></span>`;
   /* 신호등 막대: 왼쪽 초록(권장 범위 안) → 노랑(관찰) → 빨강(주의). 점이 내 위치 */
-  const gauge=sv=>sv==null?`<span class="muted" style="font-size:.75rem">참고</span>`:`<div class="gg" role="img" aria-label="${sv<.25?"좋음":sv<.5?"관찰":"주의"}"><i style="left:${sv<=0?12:Math.min(96,26+sv*100)}%"></i></div>`;
+  const gauge=sv=>sv==null?`<span class="muted" style="font-size:.75rem">참고</span>`:`<div class="gg" role="img" aria-label="${svWord(sv)}"><i style="left:${(svPos(sv)*100).toFixed(1)}%"></i></div>`;
   if(state.mode==="PITCHING")rows.push(["팔꿈치 높이(어깨 대비)",M.elbowH==null?null:`${M.elbowH>=0?"+":""}${Math.round(M.elbowH*100)}%`,`≥ ${L.elbow_drop[0]*100}%`,M.elbowH==null?null:severity(M.elbowH,...L.elbow_drop)]);
   rows.push([`몸통 측방 기울기(${state.mode==="BATTING"?"콘택트":"릴리스"})`,M.tilt==null?null:`${Math.round(M.tilt)}°`,`≤ ${tiltLim(state.mode)[0]}°`,M.tilt==null?null:severity(M.tilt,...tiltLim(state.mode))]);
   if(state.mode==="PITCHING"){const A=median(an.swings.map(s=>s.snap&&s.snap.abd).filter(v=>v!=null));
     rows.push(["어깨 각도(앞발 착지)",A==null?null:`${Math.round(A)}°`,"90~100°",A==null?null:Math.max(severity(A,80,65),severity(A,110,125))])}
   if(state.mode==="PITCHING")rows.push(["앞무릎 각도",M.knee==null?null:`${Math.round(M.knee)}°`,`≥ ${L.knee_flex[0]}°`,M.knee==null?null:severity(M.knee,...L.knee_flex)]);
   else rows.push(["앞무릎 각도(코칭 참고)",M.knee==null?null:`${Math.round(M.knee)}°`,"참고용",null]);
-  if(state.mode==="PITCHING")rows.push(["보폭(신장 대비)",M.stride==null?null:`${Math.round(M.stride)}%`,`${L.stride_low[0]}~${L.stride_high[0]}%`,M.stride==null?null:Math.max(severity(M.stride,...L.stride_low),severity(M.stride,...L.stride_high))]);
+  if(state.mode==="PITCHING")rows.push(["보폭(신장 대비)",M.stride==null?null:`${Math.round(M.stride)}%`+(()=>{const tot=an.swings.filter(s=>swingLevel(s)[0]!=="측정 부족").length,ok=an.swings.filter(s=>s.ext&&s.ext.stride_max!=null).length;return ok<tot?` (${tot}회 중 ${ok}회)`:""})(),`${L.stride_low[0]}~${L.stride_high[0]}%`,M.stride==null?null:Math.max(severity(M.stride,...L.stride_low),severity(M.stride,...L.stride_high))]);
   else{rows.push(["뒷팔꿈치 각도",M.elbow==null?null:`${Math.round(M.elbow)}°`,"참고용",null]);
     const hm=median(an.swings.map(s=>s.snap&&s.snap.headMove).filter(v=>v!=null)),fd=an.swings.map(s=>s.snap&&s.snap.ftDone).filter(v=>v!=null),fr=fd.length?fd.filter(Boolean).length/fd.length:null;
     if(hm!=null)rows.push(["머리 고정(준비→콘택트)",`${Math.round(hm*100)}%`,"≤ 25%",severity(hm,.25,.5)]);
@@ -1819,7 +1823,7 @@ function makeReport(S,complete){
     x.font=st==="h"?`600 28px ${F}`:`26px ${F}`;x.fillStyle=st==="h"?P.ink:st==="alert"?P.alert:st==="good"?P.good:st==="mut"?P.mut:P.ink;
     if(st==="h")yy+=6;yy=wrapText(x,t,84,yy,W-200,38)+(st==="h"?8:8)}
   x.fillStyle=P.mut;x.font=`22px ${F}`;
-  wrapText(x,"2D 영상 기반 비의료 참고 지표이며 의료 진단을 대체하지 않아요. 기준값은 전문가 검증 전 임시 값이에요.",56,H-78,W-112,30);
+  x.fillStyle=P.ink;x.font=`24px ${F}`;wrapText(x,"2D 영상 기반 비의료 참고 지표이며 의료 진단을 대체하지 않아요. 기준값 중 일부는 전문가 검증 전 임시 값이에요.",56,H-96,W-112,32);
   return c;
 }
 
@@ -1827,7 +1831,7 @@ function makeReport(S,complete){
 function pdfGauge(x,X,Y,W,sv){
   const H=14;x.save();x.beginPath();x.roundRect(X,Y,W,H,7);x.clip();
   x.fillStyle="#1E8A55";x.fillRect(X,Y,W*.25,H);x.fillStyle="#E0A526";x.fillRect(X+W*.25,Y,W*.25,H);x.fillStyle="#D2552A";x.fillRect(X+W*.5,Y,W*.5,H);x.restore();
-  const p=X+W*(sv<=0?.12:Math.min(.96,.26+sv));   /* 권장 범위 안=초록, 조금이라도 벗어나면 노랑부터 */x.fillStyle="#fff";x.strokeStyle="#142033";x.lineWidth=4;x.beginPath();x.arc(p,Y+H/2,11,0,7);x.fill();x.stroke()}
+  const p=X+W*svPos(sv);   /* 권장 범위 안=초록, 조금이라도 벗어나면 노랑부터 */x.fillStyle="#fff";x.strokeStyle="#142033";x.lineWidth=4;x.beginPath();x.arc(p,Y+H/2,11,0,7);x.fill();x.stroke()}
 /* ===== 리포트 공유 (PDF / 이미지 / 요약 글) ===== */
 const RP={bg:"#F4F6F8",card:"#FFFFFF",ink:"#142033",mut:"#5A6678",line:"#D3DAE3",acc:"#C62F3B",good:"#1E8A55",watch:"#B97E06",alert:"#D2552A",idle:"#8A94A3"};
 const RF='"Apple SD Gothic Neo","Noto Sans KR","Noto Sans CJK KR","Malgun Gothic",sans-serif',RFD='"Apple SD Gothic Neo","Noto Sans KR","Noto Sans CJK KR","Malgun Gothic",sans-serif',RFM='ui-monospace,Menlo,"Roboto Mono",monospace';
@@ -1956,8 +1960,11 @@ function quality(q){
   if(cS<.5)reasons.push(`선수가 화면에 작게 찍혔어요(화면 높이의 ${Math.round(mh*100)}%). 절반 이상 차지하게 가까이서 찍어주세요.`);
   if(cT<.5)reasons.push(`선수를 놓친 장면이 많아요(추적 ${Math.round(tr*100)}%).`);
   if(ob>.5)reasons.push("비스듬한 각도에서 찍혀 일부 각도가 부정확할 수 있어요. 정면이나 정측면에서 찍어주세요.");
-  const grade=score>=70?"높음":score>=45?"보통":"낮음";
-  return{score,grade,key:grade==="높음"?"good":grade==="보통"?"watch":"alert",reasons};
+  let sc=score;
+  if(state.fps&&state.fps<45){reasons.push(`초당 ${Math.round(state.fps)}프레임 영상이라 빠른 동작이 흐릴 수 있어요.`);sc=Math.min(sc,64)}
+  if(cS<.5||cC<.5||cT<.5)sc=Math.min(sc,69);   /* 경고가 하나라도 있으면 '높음'으로 두지 않는다 */
+  const grade=sc>=70?"높음":sc>=45?"보통":"낮음";
+  return{score:sc,grade,key:grade==="높음"?"good":grade==="보통"?"watch":"alert",reasons};
 }
 function verdictOf(S,Q){
   if(S.n&&!S.scoredN)return["판정 불가","idle"];
@@ -2309,7 +2316,7 @@ async function resnapAtRelease(an){
     const sv={};if(sn.tilt!=null)sv.trunk_tilt=severity(sn.tilt,...tiltLim("PITCHING"));if(sn.knee!=null)sv.knee_flex=severity(sn.knee,...LIMITS.knee_flex);
     if(sn.elbowH!=null)sv.elbow_drop=severity(sn.elbowH,...LIMITS.elbow_drop);
     const sm=s.sideOK?s.ext.stride_max:null;if(sm!=null)sv.stride=Math.max(severity(sm,...LIMITS.stride_low),severity(sm,...LIMITS.stride_high));
-    const[sc]=an.score(sv);if(sc!=null)s.scoreMax=sc;s.flags=Object.keys(sv).filter(k=>sv[k]>=.5).sort();
+    const[sc]=an.score(sv);if(sc!=null)s.scoreMax=sc;s.flags=Object.keys(sv).filter(k=>sv[k]>=.5).sort();s.sv=sv;
     try{const im=lazyThumb(e.t,e.box,kp,kp.map(q=>q[2]>=CFG.kpConf),state.blur,hotEdges(sv,th,tl));if(im)s.thumb=im}catch(err){console.error(err)}
   }
 }
@@ -2364,6 +2371,8 @@ async function makePhases(an){
     if(fc&&s.thS){const k=fc.kp,h=s.thS;
       if([5,6,11,12,h.sh,h.el].every(i=>k[i][2]>=CFG.kpConf)){const ms=[(k[5][0]+k[6][0])/2,(k[5][1]+k[6][1])/2],mh=[(k[11][0]+k[12][0])/2,(k[11][1]+k[12][1])/2],t=T(k);
         if(Math.hypot(k[5][0]-k[6][0],k[5][1]-k[6][1])/t>CFG.viewSideMax){s.snap=s.snap||{};s.snap.abd=angle3([k[h.sh][0]+mh[0]-ms[0],k[h.sh][1]+mh[1]-ms[1]],k[h.sh],k[h.el])}}}
+    /* 앞발 착지를 못 찾았으면 보폭은 잴 수 없다: 값·주의 표시·점수에서 모두 뺀다 (못 잰 걸 단정하지 않는다) */
+    if(!fc){s.noLanding=true;if(s.ext)delete s.ext.stride_max;if(s.sv&&s.sv.stride!=null){delete s.sv.stride;const[sc2]=an.score(s.sv);if(sc2!=null)s.scoreMax=sc2;s.flags=Object.keys(s.sv).filter(k=>s.sv[k]>=.5).sort()}}
     s.phases=[];
     for(const[l,q]of[["균형점",kh],["앞발 착지",fc],["공 놓기","rel"],["팔로스루",ft]]){
       if(q==="rel"){s.phases.push({l,t:rel,thumb:s.thumb||null});continue}
@@ -3041,7 +3050,7 @@ function renderHistory(){
   {const last=[...list].filter(x=>x.key).sort((a,b)=>b.ts-a.ts)[0],n=last?list.filter(x=>x.key&&x.mode===last.mode).length:0;$("hCmpCard").hidden=n<2;
     if(n>=2){$("hCmpSub").textContent=`${last.mode==="BATTING"?"타격":"투구"} 가장 최근 기록과 이전 기록을 비교해요.`;$("hCmpBtn").onclick=()=>openCompare(last.id)}}
   $("hTrendCard").hidden=!lp.length;
-  if(lp.length)$("hTrend").innerHTML=lineChart(lp.map(x=>({y:x.avg,c:x.lvKey,label:fmtDate(x.ts)})),{min:0,max:100,ticks:[0,25,50,100],bands:true,unit:"%",aria:"부하 지수 추이"})+
+  if(lp.length)$("hTrend").innerHTML=lineChart(lp.map(x=>({y:x.avg,c:levelOf(x.avg)[1],label:fmtDate(x.ts)})),{min:0,max:100,ticks:[0,25,50,100],bands:true,unit:"%",aria:"부하 지수 추이"})+
     `<div class="tl-legend"><span><i style="background:var(--good)"></i>양호 0~25</span><span><i style="background:var(--watch)"></i>관찰 25~50</span><span><i style="background:var(--alert)"></i>주의 50~</span></div>`;
   const sp=list.filter(x=>x.spAvg);
   $("hSpeedCard").hidden=!sp.length;
@@ -3057,7 +3066,7 @@ function renderHistory(){
     if(x.img){const im=el("img");im.alt="";im.src=x.img;it.appendChild(im)}else it.appendChild(el("div","ph"));
     const meta=el("div","meta"),top=el("div","htop");
     top.append(el("b",null,`${fmtDate(x.ts)} · ${x.mode==="BATTING"?"타격":"투구"}`));const pl=el("span","pill",x.lv);pl.style.background=`var(--${x.lvKey})`;top.appendChild(pl);
-    if(x.avg!=null&&lp.filter(y=>y.mode===x.mode).length>=2&&x.avg===Math.min(...lp.filter(y=>y.mode===x.mode).map(y=>y.avg))){const bs=el("span","pill","★ 가장 안정적");bs.style.cssText="background:#F2B705;color:#231A00";top.appendChild(bs)}
+    if(x.avg!=null&&lp.filter(y=>y.mode===x.mode).length>=2&&x===[...lp].reverse().find(y=>y.mode===x.mode&&y.avg===Math.min(...lp.filter(z=>z.mode===x.mode).map(z=>z.avg)))){const bs=el("span","pill","★ 가장 안정적");bs.style.cssText="background:#F2B705;color:#231A00";top.appendChild(bs)}
     meta.append(top,el("span","muted",`동작 ${x.n}회 · 부하 ${x.avg==null?"-":Math.round(x.avg)+"%"} · 신뢰도 ${x.qg||"-"}${x.cons!=null?` · 일관성 ${x.cons}점`:""}`));
     if(x.pt&&Object.keys(x.pt).length)meta.appendChild(Object.assign(el("span","num",Object.entries(x.pt).map(([c,v])=>`${PTN[c]||c} ${v.n}개${v.n>=3?" "+Math.round(v.avg)+"km/h":""}`).join(" · ")),{style:"font-size:.78rem"}));
     if(x.spAvg)meta.appendChild(el("span","num",`구속 약 ${Math.round(x.spAvg)}km/h (최고 ${Math.round(x.spMax)})`));
