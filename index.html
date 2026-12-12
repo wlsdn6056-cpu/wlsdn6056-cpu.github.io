@@ -116,8 +116,8 @@
   --shadow-sm:0 2px 10px rgba(15, 23, 42, 0.04), 0 1px 2px rgba(15, 23, 42, 0.03);
   --shadow-md:0 8px 24px rgba(15, 23, 42, 0.08);
   --shadow-accent:0 6px 18px rgba(214, 40, 57, 0.28);
-  --glass:rgba(242, 245, 249, 0.84);
-  --glass-bar:rgba(255, 255, 255, 0.88);
+  --glass:#F2F5F9;
+  --glass-bar:#FFFFFF;
 
   /* 타이포그래피 */
   --f-display:"Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
@@ -146,8 +146,8 @@
   --shadow-sm:0 4px 16px rgba(0, 0, 0, 0.28);
   --shadow-md:0 12px 32px rgba(0, 0, 0, 0.45);
   --shadow-accent:0 6px 20px rgba(240, 68, 82, 0.32);
-  --glass:rgba(11, 17, 27, 0.82);
-  --glass-bar:rgba(19, 28, 43, 0.88);
+  --glass:#0B111B;
+  --glass-bar:#131C2B;
   color-scheme:dark;
 }}
 :root[data-theme="dark"]{
@@ -155,7 +155,7 @@
   --accent:#F04452; --accent-grad:linear-gradient(135deg,#F45562 0%,#C82333 100%); --accent-ink:#FFFFFF; --accent-soft:rgba(240,68,82,0.16);
   --good:#34D399; --watch:#FBBF24; --alert:#F87171; --idle:#64748B; --stage:#04070C;
   --shadow-sm:0 4px 16px rgba(0,0,0,0.28); --shadow-md:0 12px 32px rgba(0,0,0,0.45); --shadow-accent:0 6px 20px rgba(240,68,82,0.32);
-  --glass:rgba(11,17,27,0.82); --glass-bar:rgba(19,28,43,0.88); color-scheme:dark;
+  --glass:#0B111B; --glass-bar:#131C2B; color-scheme:dark;
 }
 
 *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
@@ -179,7 +179,7 @@ p{margin:0}
 /* 상단 헤더 (글래스모피즘) */
 .top{
   position:sticky; top:env(safe-area-inset-top,0px); z-index:15;
-  background:var(--glass); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
+  background:var(--glass);
   display:flex; align-items:center; justify-content:space-between; gap:12px;
   padding-block:12px; margin-inline:-16px; padding-inline:16px;
   border-bottom:1px solid var(--line);
@@ -402,7 +402,7 @@ details.guide svg{width:100%; height:auto; max-width:100%; background:var(--bg);
 /* 하단 탭바 (글래스모피즘) */
 .tabbar{
   position:fixed; left:0; right:0; bottom:0; z-index:20;
-  background:var(--glass-bar); backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px);
+  background:var(--glass-bar);
   border-top:1px solid var(--line); box-shadow:0 -4px 20px rgba(15,23,42,0.04);
   display:grid; grid-template-columns:repeat(4,1fr);
   padding:8px max(8px,env(safe-area-inset-right,0px),calc((100vw - 560px)/2)) calc(8px + env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px),calc((100vw - 560px)/2));
@@ -484,6 +484,13 @@ details.guide svg{width:100%; height:auto; max-width:100%; background:var(--bg);
 .dfig{background:var(--bg); border:1px solid var(--line); border-radius:16px; padding:12px 10px 8px; display:flex; flex-direction:column; align-items:center; gap:4px}
 .dfig svg{width:min(72%,260px); height:auto; display:block}
 .pcedit{display:block;margin:6px auto 0;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:5px 12px;font-size:.82rem;font-weight:600}
+.rexp{font-size:.9rem;line-height:1.55;margin:8px 0 0}
+.rdisc{font-size:.84rem;line-height:1.5;margin:8px 0 0;padding:8px 10px;border-left:3px solid var(--line);background:var(--card2,rgba(120,130,150,.08));border-radius:0 8px 8px 0}
+.rfps{font-size:.84rem;line-height:1.55;background:#FFF6E0;color:#5A4300;border-radius:10px;padding:10px 12px;margin:8px 0 0}
+.linkbtn{display:block;width:100%;background:none;border:0;color:var(--accent);font-weight:700;font-size:.92rem;text-decoration:underline;padding:12px 0 4px;cursor:pointer}
+.stat .k small{display:block;font-weight:500;font-size:.7rem;color:var(--muted);margin-top:1px}
+#homeSum{cursor:pointer}
+#pchip:disabled{opacity:.5;pointer-events:none}
 .angtabs{display:flex;gap:6px;flex-wrap:wrap}
 .angtabs button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 12px;font-size:.84rem;font-weight:600}
 .angtabs button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
@@ -604,7 +611,7 @@ details.adv .switch{border-top:1px solid var(--line);padding-top:12px;margin-top
   <section id="v-home" class="wrap">
     <div class="statusrow"><span class="chip" id="status"><i></i><span>AI 준비 중</span></span></div>
     <div style="display:flex;flex-direction:column;gap:8px">
-      <h1>우리 아이 스윙,<br>폰으로 바로 점검</h1>
+      <h1 id="homeH1">우리 아이 스윙,<br>폰으로 바로 점검</h1>
       <p class="muted">사진첩의 타격·투구 영상을 고르면 이 폰 안에서 자세를 분석해요. 영상은 어디에도 올라가지 않아요.</p>
     </div>
     <div class="card homesum" id="homeSum" hidden></div>
@@ -627,7 +634,7 @@ details.adv .switch{border-top:1px solid var(--line);padding-top:12px;margin-top
       <div class="field" hidden><span>주로 쓰는 손</span>
         <div class="seg"><input type="radio" name="hand" id="h-r" value="R" checked><label for="h-r">오른손</label><input type="radio" name="hand" id="h-l" value="L"><label for="h-l">왼손</label></div>
       </div>
-      <details class="adv"><summary>고급 분석 옵션 <span class="muted" style="font-weight:400;font-size:.8rem">공 칠 때만 · 빠른 분석 · 얼굴 가리기</span></summary>
+      <details class="adv"><summary>고급 분석 옵션 <span class="muted" style="font-weight:400;font-size:.8rem" id="advSum"></span></summary>
       <label class="switch" id="ballField"><span><b>공을 칠 때만 분석</b><br><span class="muted" style="font-size:.84rem">타격음이나 미트 소리가 없는 연습 스윙은 빼요. 티배팅처럼 공 소리가 없는 영상이면 꺼주세요</span></span><input type="checkbox" id="ballOnly" checked></label>
       <label class="switch"><span><b>빠른 분석</b><br><span class="muted" style="font-size:.84rem">분석 장면 수를 줄여 시간이 30% 정도 줄어요. 대신 동작 1~2개의 판정이 일반 분석과 다르게 나올 수 있어요. 정확한 점검이 필요할 땐 꺼주세요</span></span><input type="checkbox" id="fast"></label>
       <label class="switch"><span><b>얼굴 가리기</b><br><span class="muted" style="font-size:.84rem">리포트를 공유할 때 아이들 얼굴을 모자이크해요</span></span><input type="checkbox" id="blur" checked></label>
@@ -676,10 +683,13 @@ details.adv .switch{border-top:1px solid var(--line);padding-top:12px;margin-top
         <div class="muted" id="rSub" style="font-size:.88rem">-</div>
         <div class="muted" id="rTime" style="font-size:.72rem;margin-top:4px;grid-column:1/-1"></div>
       </div>
+      <p class="rexp" id="rExplain"></p>
+      <p class="rdisc" id="rDisc">의료 진단이 아닌 2D 영상 기반 참고 지표예요. 기준값 중 일부는 전문가 검증 전 임시 값이에요.</p>
+      <p class="rfps" id="rFps" hidden></p>
       <div class="stats">
         <div class="stat"><div class="k">감지된 동작</div><div class="v" id="rN">0</div></div>
         <div class="stat"><div class="k">주의 표시</div><div class="v" id="rF">0</div></div>
-        <div class="stat"><div class="k">부하 지수</div><div class="v" id="rS">-</div></div>
+        <div class="stat"><div class="k">부하 지수<small>양호 0~25%</small></div><div class="v" id="rS">-</div></div>
       </div>
       <p class="muted" id="rTrend" style="font-size:.85rem"></p>
       <div class="qual" id="rQual"></div>
@@ -744,11 +754,6 @@ details.adv .switch{border-top:1px solid var(--line);padding-top:12px;margin-top
       <div id="consBars" style="display:flex;flex-direction:column;gap:8px"></div>
       <p class="disc">동작이 3개 이상일 때만 계산해요. 점수가 높을수록 매번 비슷한 자세로 움직였다는 뜻이에요. 영상 각도와 화질의 영향도 받아요.</p>
     </div>
-    <div class="card" id="memoCard" data-rt="sum" hidden>
-      <h3>음성 메모</h3>
-      <p class="muted" style="margin:0;font-size:.86rem">코치나 부모님이 말로 남긴 피드백을 이 기록에 붙여 둘 수 있어요. 기기 안에만 저장돼요.</p>
-      <button type="button" class="btn primary" id="memoBtn">🎙 음성 메모 남기기</button>
-    </div>
 
     <div class="card" id="pcCard" data-rt="sum" hidden>
       <h3>이전 기록과 비교</h3>
@@ -771,6 +776,12 @@ details.adv .switch{border-top:1px solid var(--line);padding-top:12px;margin-top
         <p class="hint" id="shareHint">전체 리포트에는 요약, 동작별 장면과 지표, 지표 설명이 모두 들어가요. 공유 창이 뜨면 <b>카카오톡</b>을 고르세요. 공유 창이 없으면 휴대폰의 <b>다운로드</b> 폴더에 저장돼요.</p>
         <textarea class="copybox" id="copyBox" readonly hidden aria-label="카톡용 요약 글"></textarea>
       </div>
+    </div>
+
+    <div class="card" id="memoCard" data-rt="sum" hidden>
+      <h3>음성 메모</h3>
+      <p class="muted" style="margin:0;font-size:.86rem">코치나 부모님이 말로 남긴 피드백을 이 기록에 붙여 둘 수 있어요. 기기 안에만 저장돼요.</p>
+      <button type="button" class="btn primary" id="memoBtn">🎙 음성 메모 남기기</button>
     </div>
 
     <div class="actions">
@@ -914,7 +925,7 @@ details.adv .switch{border-top:1px solid var(--line);padding-top:12px;margin-top
         <p><a href="https://www.mlb.com/pitch-smart/pitching-guidelines" target="_blank" rel="noopener">MLB Pitch Smart 가이드라인</a></p>
       </details>
       <details class="adv"><summary>보폭 · 참고 연구 있음</summary>
-        <p>프로 투수 315명을 분석한 연구에서 평균 보폭은 키의 약 78%였고, 키의 80% 이상 내딛는 투수도 팔꿈치 부담이 더 커지지 않았어요. 유소년 투구 역학 문헌을 정리한 논문은 보폭을 키의 66~85%로 보고해요. 앱의 '알맞은 보폭' 범위(75~105%)는 이 연구들을 참고해 정한 값이고, 공식 기준이 아니에요.</p>
+        <p>프로 투수 315명을 분석한 연구에서 평균 보폭은 키의 약 78%였고, 키의 80% 이상 내딛는 투수도 팔꿈치 부담이 더 커지지 않았어요. 유소년 투구 역학 문헌을 정리한 논문은 보폭을 키의 66~85%로 보고해요. 앱의 '알맞은 보폭' 범위(70~110%)는 이 연구들을 참고해 정한 값이고, 공식 기준이 아니에요.</p>
         <p><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5857730" target="_blank" rel="noopener">유소년 투구 역학 체계적 문헌고찰 (PMC)</a></p>
         <p><a href="https://vivo.weill.cornell.edu/display/pubid34240663" target="_blank" rel="noopener">보폭과 구속·팔꿈치 부담 연구 (프로 투수)</a></p>
       </details>
@@ -1158,9 +1169,11 @@ try{document.fonts&&document.fonts.load("700 1em PBNum")}catch{}
 function setRTab(t){const r=$("v-result");r.dataset.rtab=t;document.querySelectorAll("#rTabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.t===t?"true":"false"))}
 document.querySelectorAll("#rTabs button").forEach(b=>b.addEventListener("click",()=>{setRTab(b.dataset.t);window.scrollTo(0,$("rTabs").offsetTop-8)}));
 function renderHomeSum(){try{renderArmHome()}catch{}const el=$("homeSum");if(!el)return;const l=(typeof sessions==="function"&&state.pid)?sessions(state.pid).filter(x=>x.avg!=null):[];
-  if(!l.length){el.hidden=true;return}const r=l[l.length-1],k=r.lvKey||"idle";
+  if(!l.length){el.hidden=true;return}const r=l[l.length-1],k=levelOf(r.avg)[1];
+  {const sb=$("sampleBtn");if(sb)sb.className="linkbtn"}
+  el.setAttribute("role","button");el.tabIndex=0;el.onclick=()=>show("history");el.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();show("history")}};
   el.hidden=false;el.innerHTML=`<div class="hv num" style="color:var(--${k})">${Math.round(r.avg)}%</div><div style="min-width:0"><b>최근 분석 · ${r.lv||""}</b><div class="muted" style="font-size:.84rem">${fmtDate(r.ts)} · ${r.mode==="BATTING"?"타격":"투구·송구"} · 부하 지수</div></div>`}
-function show(view){for(const v of["home","pick","scan","result","log","history","guide"]){const e=$("v-"+v);e.hidden=v!==view;e.inert=v!==view}setTab(view);window.scrollTo(0,0);if(view==="home")try{renderHomeSum()}catch{}}
+function show(view){try{$("pchip").disabled=view==="scan"}catch{}for(const v of["home","pick","scan","result","log","history","guide"]){const e=$("v-"+v);e.hidden=v!==view;e.inert=v!==view}setTab(view);window.scrollTo(0,0);if(view==="home")try{renderHomeSum();syncHome()}catch{}}
 function setStatus(text,cls){const c=$("status");c.className="chip "+(cls||"");c.lastElementChild.textContent=text}
 
 /* --- 설정 기억 --- */
@@ -1180,6 +1193,9 @@ function syncDistErr(){$("distErr").hidden=distValue()!=="bad"}
 $("distCustom").addEventListener("input",syncDistErr);$("pDist").addEventListener("change",syncDistErr);
 function syncDist(){const pit=document.querySelector("input[name=mode]:checked").value==="PITCHING";$("distField").hidden=!pit;$("ballField").hidden=pit}
 document.querySelectorAll("input[name=mode]").forEach(r=>r.addEventListener("change",syncDist));syncDist();
+function syncHome(){const pit=document.querySelector("input[name=mode]:checked").value==="PITCHING";$("homeH1").innerHTML=pit?"우리 아이 투구 폼,<br>폰으로 바로 점검":"우리 아이 스윙,<br>폰으로 바로 점검";
+  const on=[];if(!pit&&$("ballOnly").checked)on.push("공 칠 때만");if($("fast").checked)on.push("빠른 분석");if($("blur").checked)on.push("얼굴 가리기");$("advSum").textContent=on.length?on.join(" · ")+" 켜짐":"추가 옵션 꺼짐"}
+document.querySelectorAll("input[name=mode],#ballOnly,#fast,#blur").forEach(r=>r.addEventListener("change",syncHome));syncHome();
 function settings(){return{fast:$("fast").checked,ballOnly:$("ballOnly").checked,dist:distValue(),player:($("player").value.trim()||"선수1").slice(0,20),mode:document.querySelector("input[name=mode]:checked").value,
   hand:document.querySelector("input[name=hand]:checked").value,blur:$("blur").checked}}
 
@@ -1499,7 +1515,7 @@ async function pickAt(r){
   drawPick();pickBusy=false;
   if(pickPending!=null){const p=pickPending;pickPending=null;pickAt(p)}
 }
-function drawPick(){
+function drawPick(){try{const h=document.querySelector("#v-pick h2");h.textContent=state.sel!=null?`이 선수가 맞나요? (${state.mode==="PITCHING"?"투구":"타격"} 분석)`:`분석할 선수를 터치하세요 (${state.mode==="PITCHING"?"투구":"타격"} 분석)`}catch{}
   const can=$("pickCan"),ctx=can.getContext("2d"),s=drawFrame(can);
   state.cands.forEach((p,i)=>{const b=p.box,on=i===state.sel;
     ctx.lineWidth=on?4:2;ctx.strokeStyle=on?COL.accent||"#C62F3B":"rgba(255,255,255,.85)";
@@ -1618,7 +1634,7 @@ async function scan(){
         if(res&&res.kp)drawSkeleton(ctx,res.kp,res.valid,s,res.flags.length?(COL.alert||"#D2552A"):"#FFD24A",2.5);
         const r=Math.min(1,Math.max(covered,1e-3)/dur),el=(performance.now()-started)/1000,eta=el/r-el;
         $("scanBar").style.width=(r*100).toFixed(1)+"%";
-        $("scanText").textContent=`${Math.round(r*100)}% · 남은 시간 약 ${fmt(eta)} · 찾은 동작 ${an.swings.length+(an.rec?0:0)}회`;
+        $("scanText").textContent=`${Math.round(r*100)}% · ${r<.06?"영상 읽는 중":"동작 분석 중"} · 찾은 동작 ${an.swings.length}회`;
         await new Promise(r=>setTimeout(r,0));
       }
     }
@@ -1668,11 +1684,14 @@ function renderResult(complete){
   const lvCol=lv=>COL[lv]||"#888";
   const Q=state.Q=quality(state.q);
   const[lvl,lvKey]=verdictOf(S,Q);
-  {const L=$("rLamp");L.style.setProperty("--rc",`var(--${lvKey})`);L.style.setProperty("--p",S.avg==null?0:Math.max(0,Math.min(100,Math.round(S.avg))));L.dataset.v=S.avg==null?"-":Math.round(S.avg)+"%"}$("rLevel").textContent=lvl;$("rLevel").style.color=`var(--${lvKey})`;
+  {const L=$("rLamp");L.style.setProperty("--rc",`var(--${S.avg==null?lvKey:levelOf(S.avg)[1]})`);L.style.setProperty("--p",S.avg==null?0:Math.max(0,Math.min(100,Math.round(S.avg))));L.dataset.v=S.avg==null?"-":Math.round(S.avg)+"%"}$("rLevel").textContent=lvl;$("rLevel").style.color=`var(--${lvKey})`;
   if(DEBUGUI&&state.tm&&state.tm.end){const T=x=>Math.round(x/1000);$("rTime").textContent=`${state.fast?"빠른 분석 · ":""}분석 시간 ${T(state.tm.end-state.tm.start)}초 (영상 읽기 ${T((state.tm.scan||state.tm.end)-state.tm.start)}초 [장면 이동 ${T(state.tm.seek||0)} · AI ${T(state.tm.ai||0)}] · 결과 정리 ${T(state.tm.end-(state.tm.scan||state.tm.end))}초)`}else $("rTime").textContent="";
   $("rSub").textContent=(S.n&&!S.scoredN)?(state.mode==="BATTING"?"이 촬영 각도에서는 판정 지표(몸통 좌우 기울기)를 잴 수 없어요. 앞(투수 쪽)이나 뒤에서 찍어주세요.":"이 촬영 각도에서는 판정 지표를 잴 수 없어요."):(Q.grade==="낮음"&&S.n)?"측정 신뢰도가 낮아 판정을 보류했어요. 아래 수치는 참고만 하세요.":S.n<CFG.minSwings?(S.n?`동작이 ${S.n}회라 판정은 참고용이에요 (최소 ${CFG.minSwings}회 권장)`:"선수 동작을 찾지 못했어요. 선수를 다시 선택하거나 분석 종류를 확인해 보세요."):
     `${state.player} · ${state.mode==="BATTING"?"타격":"투구·송구"} · ${complete?"전체 분석":"일부 구간만 분석"}`;
   renderQuality(Q);
+  {const ex=$("rExplain");if(S.scoredN&&S.avg!=null&&Q.grade!=="낮음"){const lo=levelOf(S.avg);ex.hidden=false;
+    ex.textContent=`동작 ${S.scoredN}개 중 ${S.flaggedN}개에서 권장 범위를 벗어난 지표가 있어서 판정은 '${lvl}'이에요. 가운데 %는 따로 계산한 부하 지수 ${Math.round(S.avg)}%로, ${lo[0]} 구간이에요 (양호 0~25 · 관찰 25~50 · 주의 50~).`}else{ex.hidden=true;ex.textContent=""}
+   const fp=$("rFps"),fv=state.fps;if(fv&&fv<45){fp.hidden=false;fp.textContent=`💡 이 영상은 초당 ${Math.round(fv)}프레임이에요. 공 놓는 순간 팔이 흐려져 일부 동작이 '측정 부족'으로 나올 수 있어요. 60fps로 찍으면 더 정확해요.`}else{fp.hidden=true}}
   let NT="";{const n=an.practice||0;
    if(state.mode==="BATTING"&&an.requireBall&&n)NT+=` 공 소리가 없는 연습 스윙 ${n}회는 분석에서 뺐어요.`;
    if(state.mode==="BATTING"&&state.ballOnly&&!state.O)NT+=" 영상 소리를 읽지 못해 연습 스윙도 포함됐을 수 있어요.";
@@ -2377,7 +2396,7 @@ function slowView(o){
   let raf=0,paused=false,rec=null,recording=false,rate=.25;
   openSheet(`#${s.n} 느리게 보기`,body=>{
     body.innerHTML=`<canvas id="slowCan" width="${CW}" height="${CH}" style="width:100%;max-width:360px;display:block;margin:0 auto;border-radius:12px;background:#0B1118"></canvas>
-      <div style="display:flex;gap:6px;justify-content:center;margin-top:10px;flex-wrap:wrap">${[.25,.5,1].map(r=>`<button type="button" class="btn${r===.25?" primary":""}" data-r="${r}" style="padding:7px 12px">${r}배</button>`).join("")}<button type="button" class="btn" id="slowPP" style="padding:7px 12px">일시정지</button><button type="button" class="btn primary" id="slowSk" style="padding:7px 12px">관절선·각도</button></div>
+      <div style="display:flex;gap:6px;justify-content:center;margin-top:10px;flex-wrap:wrap">${[.25,.5,1].map(r=>`<button type="button" class="btn${r===.25?" primary":""}" data-r="${r}" style="padding:7px 12px">${r}배</button>`).join("")}<button type="button" class="btn" id="slowPP" style="padding:7px 12px">일시정지</button><button type="button" class="btn primary" id="slowSk" style="padding:7px 12px">관절선·각도 켜짐</button></div>
       <div style="display:flex;gap:6px;align-items:center;justify-content:center;margin-top:8px;max-width:360px;margin-left:auto;margin-right:auto"><button type="button" class="btn" id="slowPrev" aria-label="한 프레임 뒤로" style="padding:7px 12px">◀</button><input type="range" id="slowSeek" min="0" max="1000" value="0" aria-label="재생 위치" style="flex:1;min-width:0"><button type="button" class="btn" id="slowNext" aria-label="한 프레임 앞으로" style="padding:7px 12px">▶</button></div>
       <div style="display:flex;justify-content:center;gap:6px;margin-top:8px;flex-wrap:wrap"><button type="button" class="btn primary" id="slowSave" style="padding:8px 16px">⬇ 느린 영상 저장</button><button type="button" class="btn primary" id="rvStart" style="padding:8px 16px">✓ 고칠 점 같이 확인하기</button></div>
       <div id="rvBox" class="rv" hidden></div>
@@ -2385,7 +2404,7 @@ function slowView(o){
       <p class="muted" id="slowNote" style="font-size:.78rem;text-align:center;margin-top:6px">이 동작 구간만 반복해서 보여줘요. 단계 버튼을 누르면 그 순간으로 이동해요.</p>`;
     const ctx=body.querySelector("#slowCan").getContext("2d"),k=CW/w,pp=body.querySelector("#slowPP");
     /* 관절선·각도 표시: 분석한 장면 사이는 앞뒤 관절 위치를 시간 비율로 이어서 그린다 */
-    let showSk=true;const skb=body.querySelector("#slowSk");skb.onclick=()=>{showSk=!showSk;skb.classList.toggle("primary",showSk)};
+    let showSk=true;const skb=body.querySelector("#slowSk");skb.onclick=()=>{showSk=!showSk;skb.classList.toggle("primary",showSk);skb.textContent=showSk?"관절선·각도 켜짐":"관절선·각도 꺼짐"};
     const PM=(s.mode||state.mode)==="PITCHING",thS=s.thS||SIDE[s.hand||state.hand],tlS=thS===SIDE.L?SIDE.R:SIDE.L,fls=s.flags||[],hotS={};
     const mark=(es,c)=>es.forEach(([p,q])=>hotS[p+"-"+q]=c);
     if(fls.includes("elbow_drop"))mark([[thS.sh,thS.el],[thS.el,thS.wr]],"#FF4D4D");
@@ -2658,7 +2677,7 @@ async function estimateSpeeds(an){
   an.nonPitch=before-an.swings.length;an.swings.forEach((s,i)=>s.n=i+1);
 }
 function renderSpeed(an){
-  const card=$("speedCard");card.hidden=state.mode!=="PITCHING";if(card.hidden)return;
+  const card=$("speedCard");card.hidden=state.mode!=="PITCHING"||(state.dist!=="bad"&&!(+state.dist>0));if(card.hidden)return;
   if(!(+state.dist>0)){["spAvg","spMax","spN"].forEach(id=>$(id).textContent="-");
     $("spNote").textContent=state.dist==="bad"?"'직접 입력' 거리가 비어 있거나 4~20m를 벗어나서 구속을 재지 않았어요. 홈 화면에서 거리를 넣고 다시 분석해 주세요.":"구속 추정이 꺼져 있어요. 홈 화면 '구속 추정' 거리를 고르고 다시 분석하면 구속을 재요.";return}
   const T=state.throws||[],sp=T.filter(x=>x.kmh).map(x=>x.kmh),nThrow=T.filter(x=>x.isThrow).length;
@@ -3175,10 +3194,10 @@ const COACH={
       goodT:v=>`던질 때 팔꿈치가 어깨 높이로 잘 올라와요.`,
       why:v=>`공을 놓을 때 팔꿈치가 어깨선보다 몸통 길이의 ${Math.round(-v*100)}%만큼 낮았어요. 팔꿈치가 처지면 팔꿈치 안쪽에 부담이 커져요.`,
       drills:["수건 끝을 잡고 투구 동작을 하며 팔꿈치가 어깨 높이를 지나가게 연습하세요(수건 드릴).","거울 앞 정지 자세에서 공을 든 손이 머리 높이, 팔꿈치가 어깨 높이인지 확인하세요."]},
-    {k:"stride",name:"보폭",title:"알맞은 보폭으로 내딛기",fmt:v=>`${Math.round(v)}%`,get:s=>s.ext.stride_max,range:[75,105],ok:[70,110],
+    {k:"stride",name:"보폭",title:"알맞은 보폭으로 내딛기",fmt:v=>`${Math.round(v)}%`,get:s=>s.ext.stride_max,range:[70,110],ok:[70,110],
       goodT:v=>`보폭이 키 대비 ${Math.round(v)}%로 알맞아요.`,
       why:v=>v<75?`보폭이 키 대비 ${Math.round(v)}%로 짧아요. 하체를 덜 쓰면 팔로만 던지게 돼요.`:`보폭이 키 대비 ${Math.round(v)}%로 길어요. 너무 길면 상체가 늦게 따라와 어깨에 부담이 가요.`,
-      drills:["마운드에 키의 80~90% 지점을 테이프로 표시하고 그 위에 앞발을 딛는 연습을 하세요.","앞발을 딛고 2초 멈추는 '착지 정지' 드릴로 균형을 확인하세요."]},
+      drills:["마운드에 키의 90% 안팎 지점을 테이프로 표시하고 그 위에 앞발을 딛는 연습을 하세요.","앞발을 딛고 2초 멈추는 '착지 정지' 드릴로 균형을 확인하세요."]},
     {k:"knee",name:"앞다리 버티기",title:"앞다리로 단단히 버티기",fmt:v=>`${Math.round(v)}°`,get:s=>s.snap.knee,dir:1,good:135,ok:125,
       goodT:v=>`앞발을 딛은 뒤 앞다리가 잘 버텨요 (${Math.round(v)}°).`,
       why:v=>`공을 놓을 때 앞무릎이 ${Math.round(v)}°로 많이 굽었어요. 앞다리가 무너지면 힘이 빠져 팔로 던지게 돼요.`,
@@ -3204,7 +3223,7 @@ function renderCons(c){const card=$("consCard");card.hidden=!c;if(!c)return;
   const key=c.score>=80?"good":c.score>=60?"watch":"alert",L=$("consRing");
   L.style.setProperty("--rc",`var(--${key})`);L.style.setProperty("--p",c.score);L.dataset.v=c.score;
   $("consLv").textContent="자세 일관성 · "+c.label;$("consLv").style.color=`var(--${key})`;$("consLv").style.fontSize="1.3rem";
-  $("consSub").textContent=`동작 ${c.n}회를 비교했어요`;
+  $("consSub").textContent=`동작 ${c.n}회 비교 · 100점 만점, 80점 이상이면 매번 비슷해요`;
   $("consBars").innerHTML=c.rows.map(x=>`<div class="cb"><span>${x.name}</span><div class="cbt"><i style="width:${x.s}%;background:var(--${x.s>=80?"good":x.s>=60?"watch":"alert"})"></i></div><b class="num">${x.s}</b></div>`).join("")}
 /* ===== 구종 태그(직접 고르기) + 구종별 구속 ===== */
 const PT=[["FF","직구","#ef4444"],["CH","체인지업","#22c55e"],["CU","커브","#a855f7"],["SL","슬라이더","#f59e0b"],["OT","기타","#94a3b8"]],PTN=Object.fromEntries(PT.map(x=>[x[0],x[1]])),PTC=Object.fromEntries(PT.map(x=>[x[0],x[2]]));
@@ -3470,9 +3489,9 @@ const DRILLS=[
     keys:[{p:"set",at:0,e:"io"},{p:"lift",at:0.2},{p:"brk",at:0.38,e:"in"},{p:"cock",at:0.52},{p:"cock",at:0.88,e:"io"},{p:"set",at:1}],ball:true,guide:gLeg,hl:[["kb",(J,ph)=>{if(ph<.4||ph>.9)return"g";const a=Math.atan2(J.hp[1]-J.kb[1],J.hp[0]-J.kb[0]),b=Math.atan2(J.ab[1]-J.kb[1],J.ab[0]-J.kb[0]);let d=Math.abs(a-b)*180/Math.PI;if(d>180)d=360-d;return d<125?"r":"g"}]],
     check:"2초 동안 흔들리지 않으면 성공이에요. 앞무릎이 발끝보다 너무 앞으로 나가지 않게 해요."},
 {id:"stride",key:"stride",mode:"PITCHING",name:"보폭 테이프 드릴",sub:"알맞은 곳에 앞발 딛기",reps:"10회",secs:3.2,
-    why:"보폭이 너무 짧으면 하체를 못 쓰고, 너무 길면 상체가 늦게 따라와요. 키의 80~90% 지점에 표시해 두면 매번 같은 자리에 딛는 감각이 생겨요.",
+    why:"보폭이 너무 짧으면 하체를 못 쓰고, 너무 길면 상체가 늦게 따라와요. 키의 90% 안팎 지점에 표시해 두면 매번 같은 자리에 딛는 감각이 생겨요.",
     need:"테이프, 줄자",
-    steps:["투구판(출발선)에서 키의 80~90% 거리를 재서 테이프를 붙여요. (키 140cm면 약 115~125cm)","그 테이프 위에 앞발 앞꿈치가 오게 내딛어요.","착지한 뒤 2초 동안 균형을 확인해요.","10번 연속 같은 자리에 딛는지 봐요."],
+    steps:["투구판(출발선)에서 키의 90% 안팎 거리를 재서 테이프를 붙여요. (키 140cm면 약 115~125cm)","그 테이프 위에 앞발 앞꿈치가 오게 내딛어요.","착지한 뒤 2초 동안 균형을 확인해요.","10번 연속 같은 자리에 딛는지 봐요."],
     keys:[{p:"set",at:0,e:"io"},{p:"lift",at:0.2},{p:"brk",at:0.38,e:"in"},{p:"cock",at:0.52},{p:"cock",at:0.88,e:"io"},{p:"set",at:1}],ball:true,hl:[["ab","g"]],
     mark:`<line x1="${TAPEX.toFixed(1)}" y1="135" x2="${TAPEX.toFixed(1)}" y2="145" style="stroke:var(--accent)" stroke-width="2.5"/><text x="${TAPEX.toFixed(1)}" y="131" font-size="6" text-anchor="middle" style="fill:var(--accent)">테이프</text>`,
     check:"10번 중 8번 이상 테이프 위에 딛으면 성공이에요."},
