@@ -3609,7 +3609,7 @@ function openDrill(id){
       let a=0,n=0;for(let j=0;j<d.seq.length;j++){a+=d.seq[j].w;if(ph<=a||j===d.seq.length-1){n=j;break}}
       const q=d.seq[n];imgEls.forEach(im=>{im.style.opacity=im.dataset.k===q.i?1:0});capEl.textContent=q.c;dotEls.forEach((x,j)=>x.classList.toggle("on",j===n))};
     function tick(now){
-      if(!svg.isConnected||$("sheet").hidden){cancelAnimationFrame(raf);return}
+      if(!wrap.isConnected||$("sheet").hidden){cancelAnimationFrame(raf);return}
       const T=d.secs*(slow?2:1)*1000,el_=now-t0,cyc=Math.floor(el_/T),ph=(el_%T)/T;
       if(follow&&cyc!==last){last=cyc;if(cyc>=total){follow=false;go.textContent="▶ 다시 따라하기";stat.textContent="끝! 정말 잘했어요 👏";stat.classList.add("done");beep(880,260)}else{reps=cyc+1;stat.textContent=`${reps} / ${total}회`;stat.classList.remove("done");beep(cyc===0?660:520,90)}}
       draw(ph);raf=requestAnimationFrame(tick)}
