@@ -333,9 +333,9 @@ td.r{color:var(--muted); font-size:.8rem; text-align:right; white-space:nowrap; 
 .sw .ph img{aspect-ratio:3/4}
 .sw .ph .none{aspect-ratio:3/4; display:flex; align-items:center; justify-content:center; color:#8A96A3; font-size:.68rem; text-align:center; padding:4px}
 .sw .ph figcaption{position:absolute; left:0; right:0; bottom:0; font-size:.66rem; color:#fff; background:rgba(0,0,0,.62); text-align:center; padding:3px 0}
-.sw.open{grid-column:1/-1}.sw.open .ph{display:grid}.sw.open>img{display:none}
+.sw.open{grid-column:1/-1}.sw.open .ph{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px}.sw.open>img{display:none}
 .sw .ph figure.play{cursor:pointer}
-.sw .ph figure.play::after{content:"▶"; position:absolute; top:5px; right:5px; width:22px; height:22px; border-radius:50%; background:rgba(0,0,0,.62); color:#fff; font-size:.62rem; display:flex; align-items:center; justify-content:center}
+.sw .ph figure.play::after{content:"";display:none; position:absolute; top:5px; right:5px; width:22px; height:22px; border-radius:50%; background:rgba(0,0,0,.62); color:#fff; font-size:.62rem; display:flex; align-items:center; justify-content:center}
 .sw .phbtn{align-self:flex-start; margin-top:4px; font:inherit; font-size:.78rem; font-weight:700; color:var(--accent); background:none; border:0; padding:2px 0; cursor:pointer}
 
 /* 슬로모션 점검 박스 */
@@ -487,7 +487,7 @@ details.guide svg{width:100%; height:auto; max-width:100%; background:var(--bg);
 .rexp{font-size:.9rem;line-height:1.55;margin:8px 0 0}
 .rdisc{font-size:.84rem;line-height:1.5;margin:8px 0 0;padding:8px 10px;border-left:3px solid var(--line);background:var(--card2,rgba(120,130,150,.08));border-radius:0 8px 8px 0}
 .rfps{font-size:.84rem;line-height:1.55;background:#FFF6E0;color:#5A4300;border-radius:10px;padding:10px 12px;margin:8px 0 0}
-.linkbtn{display:block;width:100%;background:none;border:0;color:var(--accent);font-weight:700;font-size:.92rem;text-decoration:underline;padding:12px 0 4px;cursor:pointer}
+.samplelink{display:block;width:100%;background:none;border:0;color:var(--accent);font-weight:700;font-size:.92rem;text-decoration:underline;padding:12px 0 4px;cursor:pointer}
 .stat .k small{display:block;font-weight:500;font-size:.7rem;color:var(--muted);margin-top:1px}
 #homeSum{cursor:pointer}
 #pchip:disabled{opacity:.5;pointer-events:none}
@@ -615,7 +615,6 @@ details.adv .switch{border-top:1px solid var(--line);padding-top:12px;margin-top
       <p class="muted">사진첩의 타격·투구 영상을 고르면 이 폰 안에서 자세를 분석해요. 영상은 어디에도 올라가지 않아요.</p>
     </div>
     <div class="card homesum" id="homeSum" hidden></div>
-    <button type="button" class="card homesum armhome" id="armHome" hidden></button>
     <form class="card" id="setup" onsubmit="return false">
       <div class="prow" hidden><b id="homePlayer">-</b><button type="button" class="btn" id="changePlayer">선수 변경</button></div>
       <label class="field" hidden><span>선수 이름</span><input type="text" id="player" autocomplete="off"></label>
@@ -645,6 +644,7 @@ details.adv .switch{border-top:1px solid var(--line);padding-top:12px;margin-top
       <small class="muted" style="display:block;text-align:center;font-size:.8rem;margin-top:6px">영상이 없어도 실내 투구 영상(45초, 얼굴 가림)으로 바로 분석해 볼 수 있어요</small>
       <p class="err" id="homeErr" hidden></p>
     </form>
+    <button type="button" class="card homesum armhome" id="armHome" hidden style="margin-top:10px"></button>
     <ol class="steps">
       <li><b>1</b><strong>영상 고르기</strong>찍어둔 타격·투구 영상</li>
       <li><b>2</b><strong>선수 터치</strong>화면 속 우리 아이 선택</li>
@@ -694,6 +694,7 @@ details.adv .switch{border-top:1px solid var(--line);padding-top:12px;margin-top
       <p class="muted" id="rTrend" style="font-size:.85rem"></p>
       <div class="qual" id="rQual"></div>
       <button class="btn" id="addPitches" hidden></button>
+      <button class="btn primary" id="retryScan" hidden>같은 영상으로 다시 분석하기</button>
     </div>
 
     <div class="rtabs" id="rTabs" role="tablist"><button type="button" role="tab" data-t="sum" aria-selected="true">핵심 요약</button><button type="button" role="tab" data-t="det" aria-selected="false">상세 지표</button><button type="button" role="tab" data-t="clips" aria-selected="false">동작별 영상</button></div>
@@ -967,7 +968,7 @@ const CFG={kpConf:0.3,minPoseConf:0.3,viewFrontMin:0.65,viewSideMax:0.40,speedSt
 const LIMITS={trunk_tilt:[12,25],trunk_tilt_p:[30,40],elbow_drop:[-0.05,-0.35],knee_flex:[125,95],stride_low:[70,50],stride_high:[110,130]};
 const tiltLim=mode=>mode==="PITCHING"?LIMITS.trunk_tilt_p:LIMITS.trunk_tilt;
 const WEIGHTS={BATTING:{trunk_tilt:1},PITCHING:{elbow_drop:.4,trunk_tilt:.25,knee_flex:.2,stride:.15}};
-const COMP_LABEL={trunk_tilt:"몸통기울기",knee_flex:"앞무릎",elbow_drop:"팔꿈치높이",stride:"보폭"};
+const COMP_LABEL={trunk_tilt:"몸통 기울기",knee_flex:"앞무릎",elbow_drop:"팔꿈치 높이",stride:"보폭"};
 const TIPS={
   trunk_tilt:"몸통이 옆으로 기울어요. 머리를 몸 중심선 위에 두고 회전하는 연습을 해보세요.",
   knee_flex:"앞무릎이 과하게 굽거나 무너져요. 앞발 착지 후 무릎을 버티는 하체 훈련을 해보세요.",
@@ -982,7 +983,7 @@ function angle3(a,b,c){const v1=[a[0]-b[0],a[1]-b[1]],v2=[c[0]-b[0],c[1]-b[1]];
 const severity=(v,s,d)=>clamp((v-s)/(d-s),0,1);
 const svKey=sv=>sv<=0.001?"good":sv<.5?"watch":"alert",svWord=sv=>sv<=0.001?"좋음":sv<.5?"관찰":"주의";   /* 권장 범위 안이면 좋음, 벗어나면 관찰, 많이 벗어나면 주의 */
 const svPos=sv=>sv<=0.001?.12:sv<.5?.27+sv*.46:Math.min(.88,.52+(sv-.5)*.72);   /* 막대 위 점 위치(양끝에서 잘리지 않게 0.12~0.88) */
-function swingLevel(s){if(s&&s.mode==="PITCHING"&&s.snap&&s.snap.elbowH==null)return["측정 부족","idle"];const b=levelOf(s.scoreMax);return(b[1]==="good"&&s.flags&&s.flags.length)?["관찰","watch"]:b}
+function swingLevel(s){if(s&&s.mode==="PITCHING"&&s.snap&&s.snap.elbowH==null)return["측정 부족","idle"];const b=levelOf(s.scoreMax);return(b[1]==="good"&&s.flags&&s.flags.length)?["관찰","watch"]:(b[1]==="good"&&s.noLanding)?["일부 측정","idle"]:b}
 function levelOf(score){if(score==null)return["대기","idle"];if(score<25)return["양호","good"];if(score<50)return["관찰","watch"];return["주의","alert"]}
 function median(a){a=a.filter(v=>v!=null&&!Number.isNaN(v)).sort((x,y)=>x-y);if(!a.length)return null;const m=a.length>>1;return a.length%2?a[m]:(a[m-1]+a[m])/2}
 function pct(a,p){a=[...a].sort((x,y)=>x-y);if(!a.length)return 0;const i=(a.length-1)*p/100,lo=Math.floor(i),hi=Math.ceil(i);return a[lo]+(a[hi]-a[lo])*(i-lo)}
@@ -1173,7 +1174,7 @@ function setRTab(t){const r=$("v-result");r.dataset.rtab=t;document.querySelecto
 document.querySelectorAll("#rTabs button").forEach(b=>b.addEventListener("click",()=>{setRTab(b.dataset.t);window.scrollTo(0,$("rTabs").offsetTop-8)}));
 function renderHomeSum(){try{renderArmHome()}catch{}const el=$("homeSum");if(!el)return;const l=(typeof sessions==="function"&&state.pid)?sessions(state.pid).filter(x=>x.avg!=null):[];
   if(!l.length){el.hidden=true;return}const r=l[l.length-1],k=levelOf(r.avg)[1];
-  {const sb=$("sampleBtn");if(sb)sb.className="linkbtn"}
+  {const sb=$("sampleBtn");if(sb)sb.className="samplelink"}
   el.setAttribute("role","button");el.tabIndex=0;el.onclick=()=>show("history");el.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();show("history")}};
   el.hidden=false;el.innerHTML=`<div class="hv num" style="color:var(--${k})">${Math.round(r.avg)}%</div><div style="min-width:0"><b>최근 분석 · ${r.lv||""}</b><div class="muted" style="font-size:.84rem">${fmtDate(r.ts)} · ${r.mode==="BATTING"?"타격":"투구·송구"} · 부하 지수</div></div>`}
 function show(view){try{$("pchip").disabled=view==="scan"}catch{}for(const v of["home","pick","scan","result","log","history","guide"]){const e=$("v-"+v);e.hidden=v!==view;e.inert=v!==view}setTab(view);window.scrollTo(0,0);if(view==="home")try{renderHomeSum();syncHome()}catch{}}
@@ -1199,6 +1200,7 @@ document.querySelectorAll("input[name=mode]").forEach(r=>r.addEventListener("cha
 function syncHome(){const pit=document.querySelector("input[name=mode]:checked").value==="PITCHING";$("homeH1").innerHTML=pit?"우리 아이 투구 폼,<br>폰으로 바로 점검":"우리 아이 스윙,<br>폰으로 바로 점검";
   const on=[];if(!pit&&$("ballOnly").checked)on.push("공 칠 때만");if($("fast").checked)on.push("빠른 분석");if($("blur").checked)on.push("얼굴 가리기");$("advSum").textContent=on.length?on.join(" · ")+" 켜짐":"추가 옵션 꺼짐"}
 document.querySelectorAll("input[name=mode],#ballOnly,#fast,#blur").forEach(r=>r.addEventListener("change",syncHome));syncHome();
+document.querySelectorAll("input[name=mode],input[name=hand]").forEach(r=>r.addEventListener("change",()=>{try{store.set("pb_settings",{...store.get("pb_settings",{}),mode:document.querySelector("input[name=mode]:checked").value,hand:document.querySelector("input[name=hand]:checked").value})}catch{}}));
 function settings(){return{fast:$("fast").checked,ballOnly:$("ballOnly").checked,dist:distValue(),player:($("player").value.trim()||"선수1").slice(0,20),mode:document.querySelector("input[name=mode]:checked").value,
   hand:document.querySelector("input[name=hand]:checked").value,blur:$("blur").checked}}
 
@@ -1266,8 +1268,10 @@ const PERF={seek:0,ai:0};   /* 단계별 시간 재기 (결과 화면에 표시)
 async function infer(){
   const t0=performance.now();
   if(!model){await startModel();if(!model)throw new Error("AI 모델을 쓸 수 없어요")}   /* 캐시에 없는 장면을 처음 읽을 때만 AI를 켠다 */
-  const out=tf.tidy(()=>model.execute(tf.expandDims(tf.browser.fromPixels(inCan),0)));
-  const a=await out.array();out.dispose();PERF.ai+=performance.now()-t0;return a[0];
+  let a;try{const out=tf.tidy(()=>model.execute(tf.expandDims(tf.browser.fromPixels(inCan),0)));a=await out.array();out.dispose()}
+  catch(err){console.warn("AI 계산 실패, 한 번 다시 시도",err);model=null;modelP=null;await startModel();if(!model)throw err;
+    const out=tf.tidy(()=>model.execute(tf.expandDims(tf.browser.fromPixels(inCan),0)));a=await out.array();out.dispose()}
+  PERF.ai+=performance.now()-t0;return a[0];
 }
 function people(rows,map){return rows.filter(r=>r[55]>0.2).map(r=>decodeRow(r,map))}
 /* 그물망 뒤 선수는 큰 해상도에서 격자가 또렷해져 오히려 못 찾는다.
@@ -1705,6 +1709,8 @@ function renderResult(complete){
    if(state.mode==="PITCHING"&&an.swings.some(s=>s.snap&&s.snap.elbowH==null&&!s.smallArm))NT+=an.swings.some(s=>s.badPose&&!s.smallArm)?" '측정 부족' 동작은 공 놓는 순간 AI가 관절을 제대로 찾지 못해(빠른 동작·뒷모습 등) 판정하지 않았어요.":" '측정 부족' 동작은 던지는 팔이 가려져 팔꿈치를 재지 못해 판정하지 않았어요.";}
   const ap=$("addPitches");ap.hidden=!(state.mode==="PITCHING"&&S.n>0);
   ap.textContent=`이 영상의 투구 ${S.n}개를 투구 기록에 추가`;ap.onclick=()=>openLog(S.n);
+  {const rb=$("retryScan");rb.hidden=!(S.n===0||(S.n&&!S.scoredN));rb.onclick=()=>{show("pick");setTimeout(()=>{const b=$("startScan");if(!b.disabled)b.click()},60)};
+   if(S.n===0){$("rExplain").hidden=false;$("rExplain").textContent="이번에는 동작을 찾지 못했어요. 영상이나 폰 상태 때문일 수 있어서 같은 영상으로 한 번 더 분석해 보세요. 계속 0개면 선수를 다시 골라 보세요."}}
   $("rN").textContent=S.n;$("rF").textContent=S.flaggedN;$("rS").textContent=S.avg==null?"-":Math.round(S.avg)+"%";
 
   const prevS=sessions(state.pid).filter(x=>x.mode===state.mode&&x.avg!=null).at(-1);
@@ -1897,8 +1903,8 @@ function guidePage(S){
   let y=230;
   for(const[t,d]of items){x.fillStyle=RP.ink;x.font=`600 30px ${RF}`;x.fillText(t,56,y);x.fillStyle=RP.mut;x.font=`25px ${RF}`;y=wrapText(x,d,56,y+42,968,36)+22}
   /* 코칭 포인트는 첫 페이지에 모두 있어요 */
-  x.fillStyle=RP.mut;x.font=`22px ${RF}`;
-  wrapText(x,"※ 2D 영상 기반 비의료 참고 지표이며 의료 진단을 대체하지 않아요. 기준값은 전문가 검증 전 임시 값이에요. 통증이 있으면 전문의와 상담하세요.",56,1440,968,32);
+  x.fillStyle=RP.ink;x.font=`24px ${RF}`;
+  wrapText(x,"※ 2D 영상 기반 비의료 참고 지표이며 의료 진단을 대체하지 않아요. 기준값 중 일부는 전문가 검증 전 임시 값이에요. 통증이 있으면 전문의와 상담하세요.",56,1384,968,34);
   return c;
 }
 function summaryText(S){
@@ -2737,7 +2743,7 @@ function openSheet(title,build){$("sheetTitle").textContent=title;const b=$("she
 function closeSheet(){$("sheet").hidden=true}
 document.querySelectorAll("[data-close]").forEach(e=>e.addEventListener("click",closeSheet));
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("sheet").hidden)closeSheet()});
-function refreshCurrentView(){if(!$("v-history").hidden)renderHistory();if(!$("v-log").hidden)openLog()}
+function refreshCurrentView(){if(!$("v-home").hidden)try{renderHomeSum()}catch{}if(!$("v-history").hidden)renderHistory();if(!$("v-log").hidden)openLog()}
 function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
 function openPlayers(focusName){
   openSheet("선수",b=>{
@@ -3009,6 +3015,8 @@ function saveSession(S){
   state.lastRecId=rec.id;try{showMemoCard(rec.id)}catch(err){console.error(err)}
   if(state.clips&&state.clips.length){rec.clipN=state.clips.length;const cl=state.clips;state.clips=null;
     CLIPS.put({sid:rec.id,pid,ts:rec.ts,clips:cl}).then(()=>CLIPS.prune(30)).catch(err=>console.error(err))}
+  {const dup=list.find(x=>x.video===rec.video&&x.n===rec.n&&x.avg===rec.avg&&x.mode===rec.mode&&Math.abs(x.ts-rec.ts)<864e5);   /* 같은 영상·같은 결과를 하루 안에 다시 분석하면 기록을 새로 쌓지 않고 바꿔 끼운다 */
+   if(dup){if(CLOUD.ready){CLOUD.sess=CLOUD.sess.filter(y=>y.id!==dup.id);cloudWrite(`${cloudBase()}/sessions/${dup.id}`,null)}else{const l2=store.get("pb_sessions_"+pid,[]).filter(y=>y.id!==dup.id);store.set("pb_sessions_"+pid,l2)}}}
   if(CLOUD.ready){CLOUD.sess.push(rec);cloudWrite(`${cloudBase()}/sessions/${rec.id}`,rec);
     /* 계정 저장: 리포트 이미지는 선수별 최근 60개까지 보관 */
     const mine=CLOUD.sess.filter(x=>x.pid===pid&&x.img).sort((a,b)=>b.ts-a.ts);
@@ -3237,11 +3245,11 @@ function consistencyScore(an,mode){
   return{score,rows,n:sw.length,label:score>=80?"안정적":score>=60?"보통":"들쭉날쭉"};
 }
 function renderCons(c){const card=$("consCard");card.hidden=!c;if(!c)return;
-  const key=c.score>=80?"good":c.score>=60?"watch":"alert",L=$("consRing");
+  const key=c.score>=80?"good":"watch",L=$("consRing");
   L.style.setProperty("--rc",`var(--${key})`);L.style.setProperty("--p",c.score);L.dataset.v=c.score;
   $("consLv").textContent="자세 일관성 · "+c.label;$("consLv").style.color=`var(--${key})`;$("consLv").style.fontSize="1.3rem";
   $("consSub").textContent=`동작 ${c.n}회 비교 · 100점 만점, 80점 이상이면 매번 비슷해요`;
-  $("consBars").innerHTML=c.rows.map(x=>`<div class="cb"><span>${x.name}</span><div class="cbt"><i style="width:${x.s}%;background:var(--${x.s>=80?"good":x.s>=60?"watch":"alert"})"></i></div><b class="num">${x.s}</b></div>`).join("")}
+  $("consBars").innerHTML=c.rows.map(x=>`<div class="cb"><span>${x.name}</span><div class="cbt"><i style="width:${x.s}%;background:var(--${x.s>=80?"good":"watch"})"></i></div><b class="num">${x.s}</b></div>`).join("")}
 /* ===== 구종 태그(직접 고르기) + 구종별 구속 ===== */
 const PT=[["FF","직구","#ef4444"],["CH","체인지업","#22c55e"],["CU","커브","#a855f7"],["SL","슬라이더","#f59e0b"],["OT","기타","#94a3b8"]],PTN=Object.fromEntries(PT.map(x=>[x[0],x[1]])),PTC=Object.fromEntries(PT.map(x=>[x[0],x[2]]));
 function ptSummary(){const o={};for(const s of state.an.swings){const c=(state.ptags||{})[s.n];if(!c||!s.kmh)continue;(o[c]=o[c]||[]).push(s.kmh)}
@@ -3298,7 +3306,7 @@ function coaching(S,an,mode,hist){
     else if(it.k==="elbowH")goal="다음 목표: 공을 놓을 때 팔꿈치를 어깨선 높이까지 올리기";
     else goal=`다음 목표: ${it.name} ${it.fmt(it.good)} 이상`;
     const few=it.k==="stride"&&top.vals.length<Math.ceil(sw.length/2);
-    out.focus={k:it.k,title:it.title,why:it.why(v)+(few?` 다만 동작 ${sw.length}회 중 ${top.vals.length}회에서만 쟀어요. 단정하기는 어려우니 옆에서 한 번 더 찍어 확인해 보세요.`:""),drills:it.drills,goal,trend:trend(it.k,v,it)};
+    out.focus={k:it.k,title:few?"보폭 확인이 필요해요":it.title,why:few?`보폭이 키 대비 ${Math.round(v)}%로 짧게 측정됐어요. 다만 동작 ${sw.length}회 중 ${top.vals.length}회에서만 쟀어요. 옆에서 던지는 방향과 직각으로 다시 찍어 앞발 착지가 잡히는지 먼저 확인해 보세요.`:it.why(v),drills:few?["던지는 방향과 직각(옆)에서 전신이 나오게 다시 찍어 보세요.",...it.drills.slice(0,1)]:it.drills,goal,trend:trend(it.k,v,it)};
     const nx=ranked[1];if(nx&&nx.g>0)out.next=`${nx.it.name} ${nx.it.fmt(nx.v)} → ${nx.it.title}`;
   }else if(cons&&cons.r>1){
     out.focus={k:"consist",title:mode==="BATTING"?"매번 같은 자세로 스윙하기":"매번 같은 자세로 던지기",why:`${each} ${cons.name} 차이가 커요 (표준편차 ${cons.it.fmt(cons.d)}). 자세가 들쭉날쭉하면 결과도 들쭉날쭉해져요.`,
