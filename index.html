@@ -828,6 +828,13 @@ details.adv .switch{border-top:1px solid var(--line);padding-top:12px;margin-top
     <div class="head"><h2>분석 기록</h2></div>
     <div class="seg seg3"><input type="radio" name="hmode" id="hm-all" value="ALL" checked><label for="hm-all">전체</label><input type="radio" name="hmode" id="hm-bat" value="BATTING"><label for="hm-bat">타격</label><input type="radio" name="hmode" id="hm-pit" value="PITCHING"><label for="hm-pit">투구</label></div>
     <div class="card" id="hTotals" hidden></div>
+    <div class="card" id="hHabit" hidden>
+      <div style="display:flex;gap:10px;justify-content:space-around;text-align:center">
+        <div><b class="num" id="hhStreak" style="font-size:1.5rem">0</b><div class="muted" style="font-size:.8rem">연속 기록(일)</div></div>
+        <div><b class="num" id="hhWeek" style="font-size:1.5rem">0</b><div class="muted" style="font-size:.8rem">이번 주 분석</div></div>
+        <div><b class="num" id="hhBest" style="font-size:1.5rem">-</b><div class="muted" style="font-size:.8rem">가장 안정적인 부하</div></div>
+      </div>
+    </div>
     <div class="card" id="hTrendCard"><h3>부하 지수 추이 <span class="muted" style="font-weight:400">(낮을수록 좋아요)</span></h3><div id="hTrend"></div></div>
     <div class="card" id="hConsCard" hidden><h3>자세 일관성 추이 <span class="muted" style="font-weight:400">(높을수록 좋아요)</span></h3><div id="hCons"></div></div>
     <div class="card" id="hSpeedCard" hidden><h3>구속 추이 <span class="muted" style="font-weight:400">(추정 평균)</span></h3><div id="hSpeed"></div></div>
@@ -2877,22 +2884,37 @@ async function openClipCompare(cur,prev,back){
     body.innerHTML=`<div class="pcgrid" id="ccGrid"><figure><canvas id="ccA" role="img" aria-label="이전 영상"></canvas><figcaption id="ccCa"></figcaption></figure><figure><canvas id="ccB" role="img" aria-label="이번 영상"></canvas><figcaption id="ccCb"></figcaption></figure></div>
       <div class="angtabs" style="justify-content:center;margin-bottom:8px">${[.25,.5,1].map(r=>`<button type="button" data-r="${r}" aria-pressed="${r===.25}">${r}배</button>`).join("")}<button type="button" id="ccPP" aria-pressed="true">재생</button><button type="button" id="ccSk" aria-pressed="true">관절선</button></div>
       <div style="display:flex;gap:6px;align-items:center"><button type="button" class="btn" id="ccPrev" aria-label="한 프레임 뒤로" style="padding:7px 12px">◀</button><input type="range" id="ccSeek" min="0" max="1000" value="0" aria-label="재생 위치" style="flex:1;min-width:0"><button type="button" class="btn" id="ccNext" aria-label="한 프레임 앞으로" style="padding:7px 12px">▶</button></div>
+      <canvas id="ccSim" width="320" height="14" role="img" aria-label="자세 비슷한 정도" style="width:100%;height:14px;border-radius:7px;margin-top:8px;display:block;cursor:pointer"></canvas><p class="disc" id="ccSimTxt" style="margin:4px 0 0"></p>
       <div id="ccSel" style="display:flex;gap:8px;margin-top:8px"></div>
       <p class="disc">두 영상을 ${lbl} 순간에 맞춰 같이 움직여요. 촬영 각도·거리가 다르면 자세가 달라 보일 수 있어요.</p>`;
     const cA=body.querySelector("#ccA"),cB=body.querySelector("#ccB"),pp=body.querySelector("#ccPP"),sk=body.querySelector("#ccSeek");let showSk=true;
+
+    /* 자세 비슷한 정도: 두 영상의 같은 순간(릴리스 기준)에서 관절 위치 차이를 몸통 길이로 나눠 재요. 좌우가 뒤집혀 찍혀도 되도록 거울 상태도 같이 비교해요 */
+    const poseAt=(cl,t)=>{let q=null,bd=.2;for(const e of cl.meta.PL||[]){const d=Math.abs(e.t-t);if(d<bd){bd=d;q=e}}return q};
+    const norm=q=>{if(!q)return null;const k=q.kp;if(![5,6,11,12].every(i=>k[i][2]>=.3))return null;const mx=(k[5][0]+k[6][0])/2,my=(k[5][1]+k[6][1])/2,hx=(k[11][0]+k[12][0])/2,hy=(k[11][1]+k[12][1])/2,T=Math.hypot(mx-hx,my-hy);if(T<5)return null;
+      return k.map(p=>[(p[0]-hx)/T,(p[1]-hy)/T,p[2]])};
+    const simAt=(ca,cb,uu)=>{const a=norm(poseAt(ca,ca._k+uu)),b=norm(poseAt(cb,cb._k+uu));if(!a||!b)return null;
+      const dist=fl=>{let s=0,n=0;for(const i of[5,6,7,8,9,10,11,12,13,14,15,16]){const j=fl?(i%2?i+1:i-1):i;if(a[i][2]<.3||b[j][2]<.3)continue;s+=Math.hypot(a[i][0]-(fl?-b[j][0]:b[j][0]),a[i][1]-b[j][1]);n++}return n>=6?s/n:null};
+      const d1=dist(false),d2=dist(true),d=d1==null?d2:d2==null?d1:Math.min(d1,d2);return d==null?null:Math.max(0,Math.min(100,Math.round(100*(1-d/.9))))};
+    let simArr=[];
+    const buildSim=()=>{const ca=A.clips[ia],cb=B.clips[ib];simArr=[];for(let uu=urg[0];uu<=urg[1]+1e-6;uu+=1/30)simArr.push([uu,simAt(ca,cb,uu)]);
+      const cv=body.querySelector("#ccSim"),x=cv.getContext("2d"),W=cv.width,H=cv.height;x.clearRect(0,0,W,H);const n=simArr.length;
+      simArr.forEach(([uu,v],i)=>{x.fillStyle=v==null?"#CBD2DC":v>=70?"#3DB87A":v>=45?"#E7B93A":"#E58A4B";x.fillRect(Math.floor(i/n*W),0,Math.ceil(W/n)+1,H)});
+      const vs=simArr.map(p=>p[1]).filter(v=>v!=null);body.querySelector("#ccSimTxt").textContent=vs.length>5?`자세 비슷한 정도 평균 약 ${Math.round(vs.reduce((p,q)=>p+q,0)/vs.length)}% · 초록은 비슷한 구간, 노랑·주황은 차이가 큰 구간이에요`:"자세 비슷한 정도를 계산할 만큼 관절이 또렷하게 잡히지 않았어요"};
     const setup=()=>{
       for(const V of[VA,VB])if(V){try{V.pause();V.remove()}catch{}}
       const ca=A.clips[ia],cb=B.clips[ib];VA=mkV(ca);VB=mkV(cb);
       cA.width=ca.meta.cw;cA.height=ca.meta.ch;cB.width=cb.meta.cw;cB.height=cb.meta.ch;
       const ka=key(ca),kb=key(cb);urg=[-Math.min(ka,kb),Math.min(ca.meta.dur-ka,cb.meta.dur-kb)];u=urg[0];
       body.querySelector("#ccCa").textContent=`Before · ${fmtDate(prev.ts)}`;body.querySelector("#ccCb").textContent=`After · ${fmtDate(cur.ts)}`;
-      ca._k=ka;cb._k=kb;seek(u)};
+      ca._k=ka;cb._k=kb;seek(u);try{buildSim()}catch(err){console.error(err)}};
     const seek=t=>{u=clamp(t,urg[0],urg[1]);const ca=A.clips[ia],cb=B.clips[ib];try{VA.currentTime=ca._k+u;VB.currentTime=cb._k+u}catch{}};
     const stop=()=>{if(!paused){paused=true;VA.pause();VB.pause();pp.textContent="재생";pp.setAttribute("aria-pressed","false")}};
     const play=()=>{if(u>=urg[1]-.03)seek(urg[0]);paused=false;VA.playbackRate=VB.playbackRate=rate;VA.play().catch(()=>{});VB.play().catch(()=>{});pp.textContent="일시정지";pp.setAttribute("aria-pressed","true")};
     pp.onclick=()=>paused?play():stop();
     body.querySelectorAll("[data-r]").forEach(bt=>bt.onclick=()=>{rate=+bt.dataset.r;VA.playbackRate=VB.playbackRate=rate;body.querySelectorAll("[data-r]").forEach(o=>o.setAttribute("aria-pressed",o===bt?"true":"false"))});
     body.querySelector("#ccSk").onclick=e=>{showSk=!showSk;e.currentTarget.setAttribute("aria-pressed",showSk?"true":"false")};
+    body.querySelector("#ccSim").onclick=e=>{const r=e.currentTarget.getBoundingClientRect();stop();seek(urg[0]+(e.clientX-r.left)/r.width*(urg[1]-urg[0]))};
     const step=d=>{stop();seek(u+d)};body.querySelector("#ccPrev").onclick=()=>step(-1/30);body.querySelector("#ccNext").onclick=()=>step(1/30);
     sk.oninput=()=>{drag=true;stop();seek(urg[0]+sk.value/1000*(urg[1]-urg[0]))};sk.onchange=()=>{drag=false};
     /* 어느 동작을 비교할지: 동작이 여러 개인 기록만 고르게 한다 */
@@ -2993,6 +3015,10 @@ function renderHistory(){
   const list=sessions(p.id).filter(x=>m==="ALL"||x.mode===m);
   const lp=list.filter(x=>x.avg!=null);
   renderTotals(list);
+  {const all=sessions(p.id),day=t=>{const d=new Date(t);return Math.floor(new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime()/864e5+.5)},days=new Set(all.map(x=>day(x.ts))),td=day(Date.now());
+    let st=0,c=days.has(td)?td:td-1;while(days.has(c)){st++;c--}
+    const dow=(new Date().getDay()+6)%7,wk=all.filter(x=>day(x.ts)>td-dow-1).length,la=list.filter(x=>x.avg!=null),best=la.length>=2?Math.min(...la.map(x=>x.avg)):null;
+    $("hHabit").hidden=!all.length;$("hhStreak").textContent=st;$("hhWeek").textContent=wk+"회";$("hhBest").textContent=best==null?"-":Math.round(best)+"%"}
   {const last=[...list].filter(x=>x.key).sort((a,b)=>b.ts-a.ts)[0],n=last?list.filter(x=>x.key&&x.mode===last.mode).length:0;$("hCmpCard").hidden=n<2;
     if(n>=2){$("hCmpSub").textContent=`${last.mode==="BATTING"?"타격":"투구"} 가장 최근 기록과 이전 기록을 비교해요.`;$("hCmpBtn").onclick=()=>openCompare(last.id)}}
   $("hTrendCard").hidden=!lp.length;
@@ -3012,6 +3038,7 @@ function renderHistory(){
     if(x.img){const im=el("img");im.alt="";im.src=x.img;it.appendChild(im)}else it.appendChild(el("div","ph"));
     const meta=el("div","meta"),top=el("div","htop");
     top.append(el("b",null,`${fmtDate(x.ts)} · ${x.mode==="BATTING"?"타격":"투구"}`));const pl=el("span","pill",x.lv);pl.style.background=`var(--${x.lvKey})`;top.appendChild(pl);
+    if(x.avg!=null&&lp.filter(y=>y.mode===x.mode).length>=2&&x.avg===Math.min(...lp.filter(y=>y.mode===x.mode).map(y=>y.avg))){const bs=el("span","pill","★ 가장 안정적");bs.style.cssText="background:#F2B705;color:#231A00";top.appendChild(bs)}
     meta.append(top,el("span","muted",`동작 ${x.n}회 · 부하 ${x.avg==null?"-":Math.round(x.avg)+"%"} · 신뢰도 ${x.qg||"-"}${x.cons!=null?` · 일관성 ${x.cons}점`:""}`));
     if(x.pt&&Object.keys(x.pt).length)meta.appendChild(Object.assign(el("span","num",Object.entries(x.pt).map(([c,v])=>`${PTN[c]||c} ${v.n}개${v.n>=3?" "+Math.round(v.avg)+"km/h":""}`).join(" · ")),{style:"font-size:.78rem"}));
     if(x.spAvg)meta.appendChild(el("span","num",`구속 약 ${Math.round(x.spAvg)}km/h (최고 ${Math.round(x.spMax)})`));
