@@ -1295,11 +1295,19 @@ function drawFrame(can,maxW=960){
   can.getContext("2d").drawImage(vid,0,0,can.width,can.height);return s;
 }
 function drawSkeleton(ctx,kp,valid,s,color,lw=3,hot){
-  ctx.lineWidth=lw;ctx.lineCap="round";
-  /* hot: {"a-b":색} — 권장 범위를 벗어난 부위의 선만 주황·빨강으로 */
-  for(const[a,b]of SKELETON)if(valid[a]&&valid[b]){ctx.strokeStyle=(hot&&(hot[a+"-"+b]||hot[b+"-"+a]))||color;ctx.lineWidth=hot&&(hot[a+"-"+b]||hot[b+"-"+a])?lw*1.6:lw;ctx.beginPath();ctx.moveTo(kp[a][0]*s,kp[a][1]*s);ctx.lineTo(kp[b][0]*s,kp[b][1]*s);ctx.stroke()}
-  ctx.fillStyle="#fff";for(let i=5;i<17;i++)if(valid[i]){ctx.beginPath();ctx.arc(kp[i][0]*s,kp[i][1]*s,lw*1.1,0,7);ctx.fill()}
-}
+  /* 근육 모양 뼈대: 팔다리는 가운데가 불룩한 방추형, 몸통은 가는 선, 관절은 흰 점 + 색 테두리 */
+  const LIMB={"5-7":1,"7-9":.78,"6-8":1,"8-10":.78,"11-13":1.35,"13-15":.95,"12-14":1.35,"14-16":.95};
+  ctx.save();ctx.lineCap="round";ctx.lineJoin="round";
+  const hx=(a,b)=>hot&&(hot[a+"-"+b]||hot[b+"-"+a]);
+  for(const[a,b]of SKELETON){if(!(valid[a]&&valid[b]))continue;
+    const x1=kp[a][0]*s,y1=kp[a][1]*s,x2=kp[b][0]*s,y2=kp[b][1]*s,h=hx(a,b),c=h||color,w=LIMB[a+"-"+b];
+    if(!w){ctx.strokeStyle=c;ctx.lineWidth=lw*.8;ctx.globalAlpha=.9;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();ctx.globalAlpha=1;continue}
+    const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy);if(L<2)continue;const nx=-dy/L,ny=dx/L,t=lw*(h?1.9:1.6)*w*(L>40?1:.8),m=.4;
+    const mx=x1+dx*m,my=y1+dy*m,e=lw*.45;
+    ctx.beginPath();ctx.moveTo(x1+nx*e,y1+ny*e);ctx.quadraticCurveTo(mx+nx*t*1.6,my+ny*t*1.6,x2+nx*e*.7,y2+ny*e*.7);ctx.lineTo(x2-nx*e*.7,y2-ny*e*.7);ctx.quadraticCurveTo(mx-nx*t*1.6,my-ny*t*1.6,x1-nx*e,y1-ny*e);ctx.closePath();
+    ctx.globalAlpha=.82;ctx.fillStyle=c;ctx.fill();ctx.globalAlpha=.95;ctx.strokeStyle="rgba(255,255,255,.85)";ctx.lineWidth=Math.max(1,lw*.35);ctx.stroke();ctx.globalAlpha=1}
+  for(let i=5;i<17;i++)if(valid[i]){const x=kp[i][0]*s,y=kp[i][1]*s;ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(x,y,lw*1.35,0,7);ctx.fill();ctx.strokeStyle=color;ctx.lineWidth=Math.max(1.2,lw*.6);ctx.stroke()}
+  ctx.restore()}
 function pixelateFaces(ctx,list,s){
   for(const p of list){
     /* 얼굴 가리기: AI가 찾은 눈·코·귀 위치가 빗나갈 수 있어서, 얼굴 점들 전체를 덮는 범위 + 어깨에서 어림한 머리 위치를 모두 가린다 */
