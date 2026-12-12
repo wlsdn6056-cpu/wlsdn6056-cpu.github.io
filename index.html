@@ -1175,11 +1175,11 @@ let model=null,state={};
 try{document.fonts&&document.fonts.load("700 1em PBNum")}catch{}
 function setRTab(t){const r=$("v-result");r.dataset.rtab=t;document.querySelectorAll("#rTabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.t===t?"true":"false"))}
 document.querySelectorAll("#rTabs button").forEach(b=>b.addEventListener("click",()=>{setRTab(b.dataset.t);window.scrollTo(0,$("rTabs").offsetTop-8)}));
-function renderHomeSum(){try{renderArmHome()}catch{}const el=$("homeSum");if(!el)return;const l=(typeof sessions==="function"&&state.pid)?sessions(state.pid).filter(x=>x.avg!=null):[];
+function renderHomeSum(){try{renderArmHome()}catch{}const el=$("homeSum");if(!el)return;let pid=null;try{pid=curPlayer().id}catch{}const l=(typeof sessions==="function"&&pid)?sessions(pid).filter(x=>x.avg!=null).sort((a,b)=>(a.ts||0)-(b.ts||0)):[];
   if(!l.length){el.hidden=true;return}const r=l[l.length-1],k=levelOf(r.avg)[1];
   {const sb=$("sampleBtn");if(sb)sb.className="samplelink"}
   el.setAttribute("role","button");el.tabIndex=0;el.onclick=()=>show("history");el.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();show("history")}};
-  el.hidden=false;el.innerHTML=`<div class="hv num" style="color:var(--${k})">${Math.round(r.avg)}%</div><div style="min-width:0"><b>최근 분석 · ${r.lv||""}</b><div class="muted" style="font-size:.84rem">${fmtDate(r.ts)} · ${r.mode==="BATTING"?"타격":"투구·송구"} · 부하 지수</div></div>`}
+  el.hidden=false;el.innerHTML=`<div class="hv num" style="color:var(--${k})">${Math.round(r.avg)}%</div><div style="min-width:0"><b>최근 분석 · ${r.lv||""}</b><div class="muted" style="font-size:.84rem">${fmtDate(r.ts)} · ${fmtTime(r.ts)} · ${r.mode==="BATTING"?"타격":"투구·송구"} · 부하 지수</div></div>`}
 function show(view){try{$("pchip").disabled=view==="scan"}catch{}for(const v of["home","pick","scan","result","log","history","guide"]){const e=$("v-"+v);e.hidden=v!==view;e.inert=v!==view}setTab(view);window.scrollTo(0,0);if(view==="home")try{renderHomeSum();syncHome()}catch{}}
 function setStatus(text,cls){const c=$("status");c.className="chip "+(cls||"");c.lastElementChild.textContent=text}
 
@@ -2798,6 +2798,7 @@ document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()
 }));
 
 /* ===== 분석 기록 ===== */
+function fmtTime(ts){const d=new Date(ts),h=d.getHours(),m=d.getMinutes();return`${h<12?"오전":"오후"} ${h%12||12}:${String(m).padStart(2,"0")}`}   /* 기기 현지 시간(KST) 기준 */
 function fmtDate(ts){const d=new Date(ts),y=new Date().getFullYear();return`${d.getFullYear()!==y?d.getFullYear()+"년 ":""}${d.getMonth()+1}월 ${d.getDate()}일`}
 function sessions(pid){return CLOUD.ready?CLOUD.sess.filter(x=>x.pid===pid).sort((a,b)=>a.ts-b.ts):store.get("pb_sessions_"+pid,[])}
 /* 슬로모션 점검 결과를 오늘 기록(가장 최근에 저장된 분석 기록)에 붙인다 */
@@ -3078,7 +3079,7 @@ function renderHistory(){
     const it=el("button","hitem");it.type="button";
     if(x.img){const im=el("img");im.alt="";im.src=x.img;it.appendChild(im)}else it.appendChild(el("div","ph"));
     const meta=el("div","meta"),top=el("div","htop");
-    top.append(el("b",null,`${fmtDate(x.ts)} · ${x.mode==="BATTING"?"타격":"투구"}`));const pl=el("span","pill",x.lv);pl.style.background=`var(--${x.lvKey})`;top.appendChild(pl);
+    top.append(el("b",null,`${fmtDate(x.ts)} · ${fmtTime(x.ts)} · ${x.mode==="BATTING"?"타격":"투구"}`));const pl=el("span","pill",x.lv);pl.style.background=`var(--${x.lvKey})`;top.appendChild(pl);
     if(x.avg!=null&&lp.filter(y=>y.mode===x.mode).length>=2&&x===[...lp].reverse().find(y=>y.mode===x.mode&&y.avg===Math.min(...lp.filter(z=>z.mode===x.mode).map(z=>z.avg)))){const bs=el("span","pill","★ 가장 안정적");bs.style.cssText="background:#F2B705;color:#231A00";top.appendChild(bs)}
     meta.append(top,el("span","muted",`동작 ${x.n}회 · 부하 ${x.avg==null?"-":Math.round(x.avg)+"%"} · 신뢰도 ${x.qg||"-"}${x.cons!=null?` · 일관성 ${x.cons}점`:""}`));
     if(x.pt&&Object.keys(x.pt).length)meta.appendChild(Object.assign(el("span","num",Object.entries(x.pt).map(([c,v])=>`${PTN[c]||c} ${v.n}개${v.n>=3?" "+Math.round(v.avg)+"km/h":""}`).join(" · ")),{style:"font-size:.78rem"}));
@@ -3097,7 +3098,7 @@ function openSession(x){
     const hint=el("p","hint");const row=el("div","actions");
     const sv=el("button","btn primary","리포트 이미지 저장");sv.type="button";sv.disabled=!x.img;
     sv.onclick=async()=>{if(!dl){hint.className="hint bad";hint.textContent="파일을 저장하지 못했어요. 잠시 후 다시 해보세요.";return}
-      try{await dl.save({filename:`PlayBall_${curPlayer().name}_${x.mode==="BATTING"?"타격":"투구"}_${new Date(x.ts).toISOString().slice(0,10).replace(/-/g,"")}.jpg`,data:dataUrlToBlob(x.img)});hint.className="hint ok";hint.textContent="저장했어요. 공유 창에서 카카오톡을 고르세요."}
+      try{await dl.save({filename:`PlayBall_${curPlayer().name}_${x.mode==="BATTING"?"타격":"투구"}_${dstr(new Date(x.ts)).replace(/-/g,"")}.jpg`,data:dataUrlToBlob(x.img)});hint.className="hint ok";hint.textContent="저장했어요. 공유 창에서 카카오톡을 고르세요."}
       catch(e){hint.className="hint"+(e&&e.code==="declined"?"":" bad");hint.textContent=e&&e.code==="declined"?"저장을 취소했어요.":"저장하지 못했어요. 잠시 후 다시 해보세요."}};
     const del=el("button","btn","기록 삭제");del.type="button";let armed=false;
     del.onclick=()=>{if(!armed){armed=true;del.textContent="한 번 더 누르면 삭제";return}
