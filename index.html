@@ -336,6 +336,7 @@ td.r{color:var(--muted); font-size:.8rem; text-align:right; white-space:nowrap; 
 .sw.open{grid-column:1/-1}.sw.open .ph{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px}.sw.open>img{display:none}
 .sw .ph figure.play{cursor:pointer}
 .sw .ph figure.play::after{content:"";display:none; position:absolute; top:5px; right:5px; width:22px; height:22px; border-radius:50%; background:rgba(0,0,0,.62); color:#fff; font-size:.62rem; display:flex; align-items:center; justify-content:center}
+.sw .mc{display:flex;align-items:center;gap:6px;font-size:.78rem;color:var(--muted)}.sw .mc i{width:8px;height:8px;border-radius:50%;flex:none}
 .sw .phbtn{align-self:flex-start; margin-top:4px; font:inherit; font-size:.78rem; font-weight:700; color:var(--accent); background:none; border:0; padding:2px 0; cursor:pointer}
 
 /* 슬로모션 점검 박스 */
@@ -986,9 +987,48 @@ function angle3(a,b,c){const v1=[a[0]-b[0],a[1]-b[1]],v2=[c[0]-b[0],c[1]-b[1]];
 const severity=(v,s,d)=>clamp((v-s)/(d-s),0,1);
 const svKey=sv=>sv<=0.001?"good":sv<.5?"watch":"alert",svWord=sv=>sv<=0.001?"좋음":sv<.5?"관찰":"주의";   /* 권장 범위 안이면 좋음, 벗어나면 관찰, 많이 벗어나면 주의 */
 const svPos=sv=>sv<=0.001?.12:sv<.5?.27+sv*.46:Math.min(.88,.52+(sv-.5)*.72);   /* 막대 위 점 위치(양끝에서 잘리지 않게 0.12~0.88) */
-function swingLevel(s){if(s&&s.mode==="PITCHING"&&s.snap&&s.snap.elbowH==null)return["측정 부족","idle"];const b=levelOf(s.scoreMax);return(b[1]==="good"&&s.flags&&s.flags.length)?["관찰","watch"]:(b[1]==="good"&&s.noLanding)?["일부 측정","idle"]:b}
+function swingLevel(s){if(s&&s.mode==="PITCHING"&&s.snap&&s.snap.elbowH==null)return["측정 부족","idle"];let b=levelOf(s.scoreMax);if(b[1]==="good"&&s.flags&&s.flags.length)b=["관찰","watch"];
+  /* 동작 등급 = 점수 등급과, 이 동작의 지표 중 가장 나쁜 판정 중 더 나쁜 쪽 (같은 판정 함수 사용) */
+  {const rk={good:0,watch:1,alert:2};let w=null;try{for(const m of swingMets(s))if(!MET[m.k].ref&&(w==null||m.sv>w))w=m.sv}catch{}
+   if(w!=null&&rk[svKey(w)]>rk[b[1]])b=[svWord(w),svKey(w)]}
+  return(b[1]==="good"&&s.noLanding)?["일부 측정","idle"]:b}
 function levelOf(score){if(score==null)return["대기","idle"];if(score<25)return["양호","good"];if(score<50)return["관찰","watch"];return["주의","alert"]}
 function median(a){a=a.filter(v=>v!=null&&!Number.isNaN(v)).sort((x,y)=>x-y);if(!a.length)return null;const m=a.length>>1;return a.length%2?a[m]:(a[m-1]+a[m])/2}
+
+/* ===== 지표 판정: 여기 한 곳에서만 계산해요 (상세 표·동작 카드·코칭·리포트·비교 차트가 모두 이걸 써요) ===== */
+LIMITS.abd=[80,65,110,125];LIMITS.elbow_ang=[80,65,115,130];
+const sev2=(v,L)=>Math.max(severity(v,L[0],L[1]),severity(v,L[2],L[3]));
+const PCT=v=>Math.round(v*100)+"%",DEG=v=>Math.round(v)+"°";
+const MET={
+  elbowH:{l:"팔꿈치 높이",tl:()=>"팔꿈치 높이(어깨 대비)",get:s=>s.snap&&s.snap.elbowH,fmt:v=>`${v>=0?"+":""}${Math.round(v*100)}%`,rng:()=>`≥ ${LIMITS.elbow_drop[0]*100}%`,sev:v=>severity(v,...LIMITS.elbow_drop),
+    cs:100,min:-60,max:30,lo:-5,hi:30,sub:"공 놓을 때 · 어깨 대비 (높을수록 좋아요)"},
+  tilt:{l:"몸통 기울기",tl:m=>`몸통 측방 기울기(${m==="BATTING"?"콘택트":"릴리스"})`,get:s=>s.snap&&s.snap.tilt,fmt:DEG,rng:m=>`≤ ${tiltLim(m)[0]}°`,sev:(v,m)=>severity(v,...tiltLim(m)),
+    cs:1,min:0,max:m=>m==="PITCHING"?60:50,lo:0,hi:m=>tiltLim(m)[0],sub:m=>m==="PITCHING"?"릴리스 때 좌우 (작을수록 안정)":"콘택트 때 좌우 (작을수록 안정)"},
+  abd:{l:"어깨 각도",tl:()=>"어깨 각도(앞발 착지)",get:s=>s.snap&&s.snap.abd,fmt:DEG,rng:()=>`${LIMITS.abd[0]}~${LIMITS.abd[2]}°`,sev:v=>sev2(v,LIMITS.abd),
+    cs:1,min:30,max:150,lo:LIMITS.abd[0],hi:LIMITS.abd[2],sub:"앞발 착지 때 몸통과 위팔 사이 각 (앞·뒤에서 찍은 영상)"},
+  elbowA:{l:"팔꿈치 각도",tl:()=>"공 놓을 때 팔꿈치 각도",get:s=>s.snap&&s.snap.elbow,fmt:DEG,rng:()=>`${LIMITS.elbow_ang[0]}~${LIMITS.elbow_ang[2]}°`,sev:v=>sev2(v,LIMITS.elbow_ang),
+    cs:1,min:30,max:180,lo:LIMITS.elbow_ang[0],hi:LIMITS.elbow_ang[2],sub:"공 놓을 때 · 참고용 임시 기준 (판정 점수에는 넣지 않아요)",ref:true},
+  knee:{l:"앞무릎 각도",tl:()=>"앞무릎 각도",get:s=>s.snap&&s.snap.knee,fmt:DEG,rng:()=>`≥ ${LIMITS.knee_flex[0]}°`,sev:v=>severity(v,...LIMITS.knee_flex),
+    cs:1,min:60,max:180,lo:LIMITS.knee_flex[0],hi:180,sub:"앞다리로 버티기 (클수록 곧게 버텨요)"},
+  stride:{l:"보폭",tl:()=>"보폭(신장 대비)",get:s=>s.ext&&s.ext.stride_max,fmt:v=>Math.round(v)+"%",rng:()=>`${LIMITS.stride_low[0]}~${LIMITS.stride_high[0]}%`,sev:v=>sev2(v,[LIMITS.stride_low[0],LIMITS.stride_low[1],LIMITS.stride_high[0],LIMITS.stride_high[1]]),
+    cs:1,min:30,max:150,lo:LIMITS.stride_low[0],hi:LIMITS.stride_high[0],pro:[78,86],sub:"키 대비"},
+  head:{l:"머리 고정",tl:()=>"머리 고정(준비→콘택트)",get:s=>s.snap&&s.snap.headMove,fmt:PCT,rng:()=>"≤ 25%",sev:v=>severity(v,.25,.5),
+    cs:100,min:0,max:100,lo:0,hi:25,sub:"준비 → 콘택트 머리 이동 (작을수록 좋아요)"},
+  shift:{l:"앞다리 체중이동",tl:()=>"앞다리 체중이동(콘택트)",get:s=>s.snap&&s.snap.shift!=null?clamp(s.snap.shift,0,1):null,fmt:PCT,rng:()=>"≥ 50% (앞발 쪽)",sev:v=>severity(v,.5,.25),
+    cs:100,min:0,max:100,lo:50,hi:100,sub:"콘택트 때 0%=뒷발 · 100%=앞발 (클수록 앞발에 실려요)"},
+  ftDone:{l:"팔로스루 완성",tl:()=>"팔로스루 완성",get:s=>s.snap&&s.snap.ftDone!=null?(s.snap.ftDone?1:0):null,fmt:PCT,rng:()=>"손이 어깨 높이까지",sev:v=>v>=.7?0:v>=.4?.4:.8,
+    cs:100,min:0,max:100,lo:70,hi:100,agg:"mean",sub:"동작 중 손이 어깨 높이까지 올라온 비율"}
+};
+const METS={PITCHING:["elbowH","tilt","abd","elbowA","knee","stride"],BATTING:["tilt","head","shift"]};
+const resv=(x,m)=>typeof x==="function"?x(m):x;
+const sevOf=(k,v,mode)=>MET[k].sev(v,mode);
+/* 동작 하나의 지표 목록 (값·판정 포함) */
+function swingMets(s,mode){mode=mode||(s&&s.mode)||state.mode;const out=[];
+  for(const k of METS[mode]||[]){const d=MET[k],v=s?d.get(s):null;if(v==null||Number.isNaN(v))continue;const sv=sevOf(k,v,mode);out.push({k,d,v,sv,key:svKey(sv),word:svWord(sv),txt:d.fmt(v)})}
+  return out}
+const usableSwing=s=>swingLevel(s)[0]!=="측정 부족";
+/* 여러 동작의 대표값(가운데값) — 표·코칭·차트가 같이 써요 */
+function medMet(k,sws){const d=MET[k],vs=sws.map(d.get).filter(v=>v!=null&&!Number.isNaN(v));if(!vs.length)return null;return d.agg==="mean"?vs.reduce((a,b)=>a+b,0)/vs.length:median(vs)}
 function pct(a,p){a=[...a].sort((x,y)=>x-y);if(!a.length)return 0;const i=(a.length-1)*p/100,lo=Math.floor(i),hi=Math.ceil(i);return a[lo]+(a[hi]-a[lo])*(i-lo)}
 
 class KPFilter{
@@ -1728,24 +1768,22 @@ function renderResult(complete){
     b.setAttribute("aria-label",`동작 ${s.n} ${lv}`);b.onclick=()=>{const el=document.getElementById("sw"+s.n);setRTab("clips");el?.scrollIntoView({behavior:"smooth",block:"center"});
       document.querySelectorAll(".sw").forEach(x=>x.classList.remove("hl"));el?.classList.add("hl")};tl.appendChild(b)});
 
-  const M=S.med,L=LIMITS,rows=[];
+  const M=S.med,L=LIMITS,rows=[],mode=state.mode,uw=an.swings.filter(usableSwing);
   const dot=sv=>sv==null?"":`<span class="dot" style="background:var(--${svKey(sv)})"></span>`;
   /* 신호등 막대: 왼쪽 초록(권장 범위 안) → 노랑(관찰) → 빨강(주의). 점이 내 위치 */
   const gauge=sv=>sv==null?`<span class="muted" style="font-size:.75rem">참고</span>`:`<div class="gg" role="img" aria-label="${svWord(sv)}"><i style="left:${(svPos(sv)*100).toFixed(1)}%"></i></div>`;
-  if(state.mode==="PITCHING")rows.push(["팔꿈치 높이(어깨 대비)",M.elbowH==null?null:`${M.elbowH>=0?"+":""}${Math.round(M.elbowH*100)}%`,`≥ ${L.elbow_drop[0]*100}%`,M.elbowH==null?null:severity(M.elbowH,...L.elbow_drop)]);
-  rows.push([`몸통 측방 기울기(${state.mode==="BATTING"?"콘택트":"릴리스"})`,M.tilt==null?null:`${Math.round(M.tilt)}°`,`≤ ${tiltLim(state.mode)[0]}°`,M.tilt==null?null:severity(M.tilt,...tiltLim(state.mode))]);
-  if(state.mode==="PITCHING"){const A=median(an.swings.map(s=>s.snap&&s.snap.abd).filter(v=>v!=null));
-    rows.push(["어깨 각도(앞발 착지)",A==null?null:`${Math.round(A)}°`,"80~110°",A==null?null:Math.max(severity(A,80,65),severity(A,110,125))])}
-  if(state.mode==="PITCHING")rows.push(["앞무릎 각도",M.knee==null?null:`${Math.round(M.knee)}°`,`≥ ${L.knee_flex[0]}°`,M.knee==null?null:severity(M.knee,...L.knee_flex)]);
-  else rows.push(["앞무릎 각도(코칭 참고)",M.knee==null?null:`${Math.round(M.knee)}°`,"참고용",null]);
-  if(state.mode==="PITCHING")rows.push(["보폭(신장 대비)",M.stride==null?null:`${Math.round(M.stride)}%`+(()=>{const tot=an.swings.filter(s=>swingLevel(s)[0]!=="측정 부족").length,ok=an.swings.filter(s=>s.ext&&s.ext.stride_max!=null).length;return ok<tot?` (${tot}회 중 ${ok}회)`:""})(),`${L.stride_low[0]}~${L.stride_high[0]}%`,M.stride==null?null:Math.max(severity(M.stride,...L.stride_low),severity(M.stride,...L.stride_high))]);
-  else{rows.push(["뒷팔꿈치 각도",M.elbow==null?null:`${Math.round(M.elbow)}°`,"참고용",null]);
-    const hm=median(an.swings.map(s=>s.snap&&s.snap.headMove).filter(v=>v!=null)),fd=an.swings.map(s=>s.snap&&s.snap.ftDone).filter(v=>v!=null),fr=fd.length?fd.filter(Boolean).length/fd.length:null;
-    if(hm!=null)rows.push(["머리 고정(준비→콘택트)",`${Math.round(hm*100)}%`,"≤ 25%",severity(hm,.25,.5)]);
-    else rows.push(["머리 이동(콘택트)",M.head==null?null:`${Math.round(M.head*100)}%`,"코칭 참고",null]);
-    {const sh=median(an.swings.map(s=>s.snap&&s.snap.shift).filter(v=>v!=null));rows.push(["앞다리 체중이동(콘택트)",sh==null?null:`${Math.round(clamp(sh,0,1)*100)}%`,"≥ 50% (앞발 쪽)",sh==null?null:severity(sh,.5,.25)])}
-    rows.push(["팔로스루 완성",fr==null?null:`${fd.filter(Boolean).length}/${fd.length}회`,"손이 어깨 높이까지",fr==null?null:fr>=.7?0:fr>=.4?.4:.8])}
-  if(state.mode==="PITCHING"&&+state.dist>0){const sp=(state.throws||[]).filter(x=>x.kmh).map(x=>x.kmh);
+  const addRow=k=>{const d=MET[k],v=medMet(k,uw);let t=v==null?null:d.fmt(v);
+    if(t&&k==="stride"){const tot=uw.length,ok=uw.filter(s=>s.ext&&s.ext.stride_max!=null).length;if(ok<tot)t+=` (${tot}회 중 ${ok}회)`}
+    rows.push([d.tl(mode),t,d.rng(mode),v==null?null:d.sev(v,mode)])};
+  if(mode==="PITCHING")METS.PITCHING.forEach(addRow);
+  else{addRow("tilt");
+    rows.push(["앞무릎 각도(코칭 참고)",M.knee==null?null:`${Math.round(M.knee)}°`,"참고용",null]);
+    rows.push(["뒷팔꿈치 각도",M.elbow==null?null:`${Math.round(M.elbow)}°`,"참고용",null]);
+    if(medMet("head",uw)!=null)addRow("head");else rows.push(["머리 이동(콘택트)",M.head==null?null:`${Math.round(M.head*100)}%`,"코칭 참고",null]);
+    addRow("shift");
+    {const fd=uw.map(s=>MET.ftDone.get(s)).filter(v=>v!=null),fr=fd.length?fd.reduce((a,b)=>a+b,0)/fd.length:null;
+     rows.push(["팔로스루 완성",fr==null?null:`${fd.filter(Boolean).length}/${fd.length}회`,MET.ftDone.rng(),fr==null?null:MET.ftDone.sev(fr)])}}
+  if(mode==="PITCHING"&&+state.dist>0){const sp=(state.throws||[]).filter(x=>x.kmh).map(x=>x.kmh);
     rows.push(["평균 구속(추정)",sp.length?`${Math.round(median(sp))}km/h`:null,sp.length?`최고 ${Math.round(Math.max(...sp))}`:"참고용",null])}
   renderSpeed(an);
   state.rows=rows;
@@ -1756,7 +1794,7 @@ function renderResult(complete){
   const g=$("rSwings");g.innerHTML="";
   if(!an.swings.length)g.innerHTML=`<p class="muted" style="grid-column:1/-1">감지된 동작이 없어요.</p>`;
   an.swings.forEach(s=>{const[lv,k]=swingLevel(s);const d=document.createElement("div");d.className="sw";d.id="sw"+s.n;
-    d.innerHTML=`${s.thumb?`<img alt="동작 ${s.n} 장면" data-th="${s.thumb._th||""}" src="${s.thumb.toDataURL("image/jpeg",.8)}">`:""}<div class="meta"><div class="row"><b class="num">#${s.n} · ${fmt1(s.peakT)}</b><span class="pill" style="background:var(--${k})">${lv}</span></div><span class="muted">${s.flags.map(f=>COMP_LABEL[f]).join(", ")||"주의 항목 없음"}</span>${s.noLanding?`<span class="muted" style="font-size:.76rem">앞발 착지를 못 찾아 보폭은 뺐어요</span>`:""}${s.kmh?`<span class="num" style="font-weight:600">구속 약 ${Math.round(s.kmh)}km/h</span>`:""}${s.snap&&s.snap.abd!=null?`<span class="muted" style="font-size:.76rem">어깨 각도 ${Math.round(s.snap.abd)}°</span>`:""}${s.snap&&(s.snap.headMove!=null||s.snap.ftDone!=null||s.snap.shift!=null)?`<span class="muted" style="font-size:.76rem">${[s.snap.shift!=null?`앞다리 체중 ${Math.round(clamp(s.snap.shift,0,1)*100)}%`:"",s.snap.headMove!=null?`머리 이동 ${Math.round(s.snap.headMove*100)}%`:"",s.snap.ftDone!=null?(s.snap.ftDone?"팔로스루 완성":"팔로스루 짧음"):""].filter(Boolean).join(" · ")}</span>`:""}${s.preJudge?`<span class="muted" style="font-size:.74rem">공 놓기 직전 장면으로 판정</span>`:""}<span class="muted" style="font-size:.74rem">측정 신뢰도 ${swingQ(s)}</span>${s.phases&&s.phases.some(p=>p.thumb)?`<button type="button" class="phbtn">단계별 사진 보기 ▾</button>`:""}</div>`;
+    d.innerHTML=`${s.thumb?`<img alt="동작 ${s.n} 장면" data-th="${s.thumb._th||""}" src="${s.thumb.toDataURL("image/jpeg",.8)}">`:""}<div class="meta"><div class="row"><b class="num">#${s.n} · ${fmt1(s.peakT)}</b><span class="pill" style="background:var(--${k})">${lv}</span></div>${swingMets(s).map(m=>`<span class="mc"><i style="background:var(--${m.key})"></i>${m.d.l} ${m.txt} · ${m.word}</span>`).join("")||`<span class="muted">잰 지표가 없어요</span>`}${s.noLanding?`<span class="muted" style="font-size:.76rem">앞발 착지를 못 찾아 보폭은 뺐어요</span>`:""}${s.kmh?`<span class="num" style="font-weight:600">구속 약 ${Math.round(s.kmh)}km/h</span>`:""}${s.snap&&s.snap.ftDone!=null?`<span class="muted" style="font-size:.76rem">${s.snap.ftDone?"팔로스루 완성":"팔로스루 짧음"}</span>`:""}${s.preJudge?`<span class="muted" style="font-size:.74rem">공 놓기 직전 장면으로 판정</span>`:""}<span class="muted" style="font-size:.74rem">측정 신뢰도 ${swingQ(s)}</span>${s.phases&&s.phases.some(p=>p.thumb)?`<button type="button" class="phbtn">단계별 사진 보기 ▾</button>`:""}</div>`;
     if(s.phases&&s.phases.some(p=>p.thumb)){const ph=document.createElement("div");ph.className="ph";
       ph.innerHTML=s.phases.map(p=>`<figure>${p.thumb?`<img alt="${p.l}" data-th="${p.thumb._th||""}" src="${p.thumb.toDataURL("image/jpeg",.75)}">`:`<div class="none">장면을<br>못 찾음</div>`}<figcaption>${p.l}</figcaption></figure>`).join("");
       d.appendChild(ph);   /* 사진은 이 동작 카드 바로 아래에 */
@@ -1871,11 +1909,11 @@ function swingPages(){
       x.fillStyle=RP[k]||RP.idle;x.font=`800 36px ${RFD}`;x.fillText(lv,cx+214,ty+2);
       x.fillStyle=RP.ink;x.font=`22px ${RF}`;x.textAlign="right";x.fillText(`부하 ${lv==="측정 부족"?"-":Math.round(s.scoreMax)+"%"}`,cx+456,ty);x.textAlign="left";
       const u=(v,un)=>v==null?"-":Math.round(v)+un,sn=s.snap||{},L=[];
-      if(PM){L.push(`팔꿈치 높이 ${sn.elbowH==null?"-":(sn.elbowH>=0?"+":"")+Math.round(sn.elbowH*100)+"%"}`,`몸통 기울기 ${u(sn.tilt,"°")}`,`어깨 각도 ${u(sn.abd,"°")}`,`앞무릎 ${u(sn.knee,"°")}`,`보폭 ${u(s.ext&&s.ext.stride_max,"%")}`);if(s.kmh)L.push(`구속 약 ${Math.round(s.kmh)}km/h`)}
+      if(PM){swingMets(s,"PITCHING").forEach(m=>L.push(`${m.d.l.replace("팔꿈치 높이","팔꿈치높이")} ${m.txt} ${m.word}`));if(s.kmh)L.push(`구속 약 ${Math.round(s.kmh)}km/h`)}
       else L.push(`몸통 기울기 ${u(sn.tilt,"°")}`,`앞무릎 ${u(sn.knee,"°")}`,`뒷팔꿈치 ${u(sn.elbow,"°")}`,`머리 이동 ${sn.headMove==null?"-":Math.round(sn.headMove*100)+"%"}`,`팔로스루 ${sn.ftDone==null?"-":sn.ftDone?"완성":"짧음"}`);
       x.fillStyle=RP.mut;x.font=`22px ${RF}`;L.forEach((t,li)=>x.fillText(t,cx+20+(li%2)*228,ty+48+Math.floor(li/2)*34));
-      x.fillStyle=s.flags.length?RP.alert:lv==="측정 부족"?RP.mut:RP.good;x.font=`22px ${RF}`;
-      wrapText(x,s.flags.length?"주의: "+s.flags.map(f=>COMP_LABEL[f]).join(", "):(lv==="측정 부족"?"팔 동작이 흐려 판정하지 못했어요":"주의 항목 없음"),cx+20,cy+562,436,30);
+      x.fillStyle=swingMets(s).some(m=>m.key==="alert")?RP.alert:lv==="측정 부족"?RP.mut:RP.good;x.font=`22px ${RF}`;
+      wrapText(x,(()=>{const al=swingMets(s).filter(m=>m.key==="alert");return al.length?"주의: "+al.map(m=>m.d.l).join(", "):(lv==="측정 부족"?"팔 동작이 흐려 판정하지 못했어요":"주의 항목 없음")})(),cx+20,cy+562,436,30);
     });
     pages.push(c);
   }
@@ -2518,7 +2556,7 @@ function slowView(o){
     const sn=s.snap||{},fl=s.flags||[],P=(s.mode||state.mode)==="PITCHING";
     const CK=(P?[
       {j:0,k:"balance",l:"균형점",q:"무릎을 가장 높이 들었을 때 몸이 홈 쪽으로 먼저 쏠리거나 뒤로 기울지 않고, 축발 위에 균형 있게 서 있나요?",tip:"균형점에서 1초 멈췄다가 던지는 연습을 해보세요."},
-      {j:1,k:"armFC",l:"착지 때 팔 높이",q:"앞발이 땅에 닿을 때 던지는 팔꿈치가 어깨 높이 근처까지 올라와 있나요?",ai:sn.abd!=null?`AI 측정: 어깨 각도 ${Math.round(sn.abd)}° (권장 90~100°)`:null,bad:sn.abd!=null&&(sn.abd<80||sn.abd>110),tip:"팔이 늦게 올라오면 어깨·팔꿈치 부담이 커져요. 앞발을 내딛을 때 팔을 'L'자로 미리 올려두는 연습을 해보세요."},
+      {j:1,k:"armFC",l:"착지 때 팔 높이",q:"앞발이 땅에 닿을 때 던지는 팔꿈치가 어깨 높이 근처까지 올라와 있나요?",ai:sn.abd!=null?`AI 측정: 어깨 각도 ${Math.round(sn.abd)}° (권장 80~110°)`:null,bad:sn.abd!=null&&(sn.abd<80||sn.abd>110),tip:"팔이 늦게 올라오면 어깨·팔꿈치 부담이 커져요. 앞발을 내딛을 때 팔을 'L'자로 미리 올려두는 연습을 해보세요."},
       {j:2,k:"elbow_drop",l:"팔꿈치 처짐",q:"공을 놓는 순간 팔꿈치가 어깨보다 아래로 처지지 않았나요?",ai:sn.elbowH!=null?`AI 측정: 팔꿈치 높이 ${sn.elbowH>=0?"+":""}${Math.round(sn.elbowH*100)}% (어깨 대비)`:null,bad:fl.includes("elbow_drop"),tip:"팔꿈치를 어깨 높이로 유지하는 수건 던지기 연습이 도움이 돼요."},
       {j:2,k:"trunk_tilt",l:"몸통 기울기",q:"공을 놓을 때 몸통이 옆으로 많이 기울지 않았나요?",ai:sn.tilt!=null?`AI 측정: 몸통 기울기 ${Math.round(sn.tilt)}°`:null,bad:fl.includes("trunk_tilt"),tip:"몸통을 옆으로 꺾기보다 앞으로 숙이며 던지도록 해보세요."},
       {j:3,k:"follow",l:"팔로스루",q:"공을 놓은 뒤 던진 팔이 반대쪽 무릎 쪽으로 끝까지 내려왔나요?",tip:"팔을 중간에 멈추면 어깨 뒤쪽 부담이 커요. 끝까지 감아 내리는 연습을 해보세요."}
@@ -3205,7 +3243,7 @@ function pickSame(list,tr,ref,maxD,minSim){
 /* 코칭 기준(good=잘함, ok=넘으면 집중 필요)은 자세 교정용 참고 값이며 부상 판정 기준과 별개다 */
 const COACH={
   BATTING:[
-    {k:"head",name:"머리 이동",title:"머리를 고정하고 공 끝까지 보기",fmt:v=>`${Math.round(v*100)}%`,get:s=>s.snap.head,dir:-1,good:.20,ok:.35,
+    {k:"head",name:"머리 이동",title:"머리를 고정하고 공 끝까지 보기",fmt:v=>`${Math.round(v*100)}%`,get:s=>s.snap.headMove!=null?s.snap.headMove:s.snap.head,dir:-1,good:.20,ok:.35,
       goodT:v=>`콘택트 순간까지 머리가 안정적이에요 (준비 자세 대비 ${Math.round(v*100)}% 이동).`,
       why:v=>`콘택트 순간 머리가 준비 자세보다 몸통 길이의 ${Math.round(v*100)}%만큼 움직였어요. 머리가 움직이면 공을 보는 눈도 흔들려 정확하게 맞히기 어려워요.`,
       drills:["티배팅에서 공이 맞는 순간까지 공을 보고, 친 뒤에도 티를 0.5초 더 바라보세요.","거울 앞에서 천천히 스윙하며 머리 위치가 그대로인지 확인하세요."]},
@@ -3289,7 +3327,8 @@ function gapOf(it,v){
 }
 function coaching(S,an,mode,hist){
   const sw=an.swings,items=COACH[mode],res=[];
-  for(const it of items){const vals=sw.map(it.get).filter(v=>v!=null);if(!vals.length)continue;const v=median(vals);res.push({it,v,g:gapOf(it,v),vals})}
+  for(const it of items){const vals=sw.filter(usableSwing).map(it.get).filter(v=>v!=null);if(!vals.length)continue;const v=median(vals),sv=sevOf(it.k,v,mode),base=gapOf(it,v);   /* 등급은 공용 판정(sevOf) 하나로 */
+    res.push({it,v,sv,g:sv>0?1+sv:Math.min(base,-.01),vals})}
   const alerts=S.tips.map(([k,c])=>`${TIPS[k]} (${c}회)`),each=mode==="BATTING"?"스윙마다":"투구마다";
   const goods=[],out={alerts,goods,focus:null,note:null};
   // 일관성
@@ -3304,14 +3343,14 @@ function coaching(S,an,mode,hist){
   if(cons&&cons.r<=.6)goods.push(`${each} ${jo(cons.name,"이","가")} 일정해요. 좋은 습관이 자리 잡고 있어요.`);
   const top=ranked[0];
   if(top&&top.g>=1&&(!cons||top.g>=cons.r-1)){   /* 결과 표의 권장 범위를 벗어난 항목만 '고칠 점'으로 (범위 안이면 아래 '유지하기'로) */
-    const it=top.it,v=top.v;let goal;
+    const it=top.it,v=top.v;let goal;const gk=svKey(top.sv),gw=svWord(top.sv);
     if(it.range)goal=`다음 목표: 보폭 키 대비 ${it.range[0]}~${it.range[1]}%`;
     else if(it.dir<0){const tg=Math.max(it.good,it.k==="head"?Math.floor(v*.8*100/5)*5/100:Math.floor(v*.8));goal=`다음 목표: ${it.name} ${it.fmt(tg)} 이하`}
     else if(it.k==="elbowH")goal="다음 목표: 공을 놓을 때 팔꿈치를 어깨선 높이까지 올리기";
     else goal=`다음 목표: ${it.name} ${it.fmt(it.good)} 이상`;
     const few=it.k==="stride"&&top.vals.length<Math.ceil(sw.length/2);
-    out.focus={k:it.k,title:few?"보폭 확인이 필요해요":it.title,why:few?`보폭이 키 대비 ${Math.round(v)}%로 짧게 측정됐어요. 다만 동작 ${sw.length}회 중 ${top.vals.length}회에서만 쟀어요. 옆에서 던지는 방향과 직각으로 다시 찍어 앞발 착지가 잡히는지 먼저 확인해 보세요.`:it.why(v),drills:few?["던지는 방향과 직각(옆)에서 전신이 나오게 다시 찍어 보세요.",...it.drills.slice(0,1)]:it.drills,goal,trend:trend(it.k,v,it)};
-    const nx=ranked[1];if(nx&&nx.g>0)out.next=`${nx.it.name} ${nx.it.fmt(nx.v)} → ${nx.it.title}`;
+    out.focus={grade:[gw,gk],k:it.k,title:few?"보폭 확인이 필요해요":it.title,why:few?`보폭이 키 대비 ${Math.round(v)}%로 짧게 측정됐어요. 다만 동작 ${sw.length}회 중 ${top.vals.length}회에서만 쟀어요. 옆에서 던지는 방향과 직각으로 다시 찍어 앞발 착지가 잡히는지 먼저 확인해 보세요.`:it.why(v),drills:few?["던지는 방향과 직각(옆)에서 전신이 나오게 다시 찍어 보세요.",...it.drills.slice(0,1)]:it.drills,goal,trend:trend(it.k,v,it)};
+    const nx=ranked[1];if(nx&&nx.g>0)out.next=`${nx.it.name} ${nx.it.fmt(nx.v)}(${svWord(nx.sv)}) → ${nx.it.title}`;
   }else if(cons&&cons.r>1){
     out.focus={k:"consist",title:mode==="BATTING"?"매번 같은 자세로 스윙하기":"매번 같은 자세로 던지기",why:`${each} ${cons.name} 차이가 커요 (표준편차 ${cons.it.fmt(cons.d)}). 자세가 들쭉날쭉하면 결과도 들쭉날쭉해져요.`,
       drills:mode==="BATTING"?["스탠스 폭과 그립 높이를 정하고, 매 스윙 전 같은 준비 동작(루틴)을 반복하세요.","천천히 10번 연속 같은 스윙을 한 뒤 속도를 조금씩 올려보세요."]
@@ -3330,7 +3369,7 @@ function renderCoach(C){
   const box=$("rCoach");box.innerHTML="";
   const sec=(title,cls,items)=>{if(!items.length)return;const d=el("div");d.appendChild(el("h4",null,title));const ul=el("ul",cls);items.forEach(t=>ul.appendChild(el("li",null,t)));d.appendChild(ul);box.appendChild(d)};
   sec("주의가 필요한 점","alerts",C.alerts);
-  if(C.focus){const f=el("div","focus");f.appendChild(el("span","muted",C.alerts.length?"그다음 집중할 한 가지":"이번에 집중할 한 가지"));
+  if(C.focus){const f=el("div","focus");{const sp=el("span","muted",C.alerts.length?"그다음 집중할 한 가지":"이번에 집중할 한 가지");if(C.focus.grade){const gp=el("span","pill",C.focus.grade[0]);gp.style.cssText=`background:var(--${C.focus.grade[1]});margin-left:6px`;sp.appendChild(gp)}f.appendChild(sp)}
     f.appendChild(el("span","ft",C.focus.title));f.appendChild(el("p",null,C.focus.why));if(C.focus.trend)f.appendChild(el("p",null,C.focus.trend));
     const ol=el("ol");C.focus.drills.forEach(t=>ol.appendChild(el("li",null,t)));f.appendChild(ol);if(C.focus.goal)f.appendChild(el("span","goal",C.focus.goal));
     {const dl=drillsFor(C.focus.k,state.mode);if(dl.length){const bx=el("div","drillbtns");dl.forEach(d=>{const b=el("button","btn","▶ "+d.name+" 따라하기");b.type="button";b.addEventListener("click",()=>openDrill(d.id));bx.appendChild(b)});f.appendChild(bx)}}
@@ -3385,39 +3424,30 @@ const DRILLS=[
 ];
 
 /* ===== 권장 범위와 비교 (결과 화면) ===== */
-const CMP={
-  PITCHING:[
-    {l:"팔꿈치 높이",sub:"공 놓을 때 · 어깨 대비 (높을수록 좋아요)",get:s=>s.snap&&s.snap.elbowH!=null?s.snap.elbowH*100:null,min:-60,max:30,lo:-5,hi:30,fmt:v=>(v>=0?"+":"")+Math.round(v)+"%"},
-    {l:"몸통 기울기",sub:"릴리스 때 좌우 (작을수록 안정)",get:s=>s.snap&&s.snap.tilt!=null?s.snap.tilt:null,min:0,max:60,lo:0,hi:30,fmt:v=>Math.round(v)+"°"},
-    {l:"앞무릎 각도",sub:"앞다리로 버티기 (클수록 곧게 버텨요)",get:s=>s.snap&&s.snap.knee!=null?s.snap.knee:null,min:60,max:180,lo:125,hi:180,fmt:v=>Math.round(v)+"°"},
-    {l:"보폭",sub:"키 대비",get:s=>s.ext&&s.ext.stride_max!=null?s.ext.stride_max:null,min:30,max:150,lo:70,hi:110,pro:[78,86],fmt:v=>Math.round(v)+"%"}],
-  BATTING:[
-    {l:"몸통 기울기",sub:"콘택트 때 좌우 (작을수록 안정)",get:s=>s.snap&&s.snap.tilt!=null?s.snap.tilt:null,min:0,max:50,lo:0,hi:12,fmt:v=>Math.round(v)+"°"},
-    {l:"머리 고정",sub:"준비 → 콘택트 머리 이동 (작을수록 좋아요)",get:s=>s.snap&&s.snap.headMove!=null?s.snap.headMove*100:null,min:0,max:100,lo:0,hi:25,fmt:v=>Math.round(v)+"%"},
-    {l:"앞다리 체중이동",sub:"콘택트 때 0%=뒷발 · 100%=앞발 (클수록 앞발에 실려요)",get:s=>s.snap&&s.snap.shift!=null?clamp(s.snap.shift,0,1)*100:null,min:0,max:100,lo:50,hi:100,fmt:v=>Math.round(v)+"%"}]
-};
+const CMPK={PITCHING:["elbowH","tilt","abd","elbowA","knee","stride"],BATTING:["tilt","head","shift","ftDone"]};
 function renderCompare(an,S){
   const box=$("cmpList"),card=$("cmpCard");if(!box||!card)return;
-  box.innerHTML="";
-  const sw=an.swings.filter(s=>state.mode!=="PITCHING"||swingLevel(s)[0]!=="측정 부족");
+  box.innerHTML="";const mode=state.mode;
+  const sw=an.swings.filter(usableSwing);
   let shown=0,shownPro=false;
-  for(const m of CMP[state.mode]||[]){
-    const vals=sw.map(m.get).filter(v=>v!=null&&!Number.isNaN(v));
-    if(!vals.length)continue;shown++;if(m.pro)shownPro=true;
-    const med=median(vals),pos=v=>Math.max(0,Math.min(100,(v-m.min)/(m.max-m.min)*100));
-    const inside=med>=m.lo&&med<=m.hi,col=inside?"good":(Math.abs(med-(med<m.lo?m.lo:m.hi))/(m.max-m.min)<.12?"watch":"alert");
-    const side=med<m.lo?"낮아요":"높아요";
-    const nIn=vals.filter(v=>v>=m.lo&&v<=m.hi).length;
+  for(const k of CMPK[mode]||[]){
+    const d=MET[k],cs=d.cs||1,min=resv(d.min,mode),max=resv(d.max,mode),lo=resv(d.lo,mode),hi=resv(d.hi,mode);
+    const vals=sw.map(d.get).filter(v=>v!=null&&!Number.isNaN(v));
+    if(!vals.length)continue;shown++;if(d.pro)shownPro=true;
+    const med=medMet(k,sw),sv=sevOf(k,med,mode),col=svKey(sv),inside=sv===0;
+    const pos=v=>Math.max(0,Math.min(100,(v*cs-min)/(max-min)*100));
+    const isMean=d.agg==="mean",nIn=isMean?vals.filter(v=>v>=1).length:vals.filter(v=>sevOf(k,v,mode)===0).length;
+    const side=isMean?"낮아요":(med*cs<lo?"낮아요":"높아요");
     const row=el("div","cmp-row");
-    row.innerHTML=`<div class="cmp-head"><b>${m.l}</b><span class="num" style="color:var(--${col})">${m.fmt(med)} · ${inside?"권장 범위 안":"범위보다 "+side}</span></div>
-      <div class="muted cmp-sub">${m.sub}</div>
-      <div class="cmp-track" role="img" aria-label="${m.l} ${m.fmt(med)}, 권장 범위 ${m.fmt(m.lo)}에서 ${m.fmt(m.hi)}">
-        <div class="cmp-band" style="left:${pos(m.lo)}%;width:${pos(m.hi)-pos(m.lo)}%"></div>
-        ${m.pro?`<div class="cmp-pro" style="left:${pos(m.pro[0])}%;width:${pos(m.pro[1])-pos(m.pro[0])}%"></div>`:""}
+    row.innerHTML=`<div class="cmp-head"><b>${d.l}</b><span class="num" style="color:var(--${col})">${d.fmt(med)} · ${svWord(sv)}${inside?" (권장 범위 안)":" (범위보다 "+side+")"}</span></div>
+      <div class="muted cmp-sub">${resv(d.sub,mode)}</div>
+      <div class="cmp-track" role="img" aria-label="${d.l} ${d.fmt(med)}, ${svWord(sv)}, 권장 범위 ${d.fmt(lo/cs)}에서 ${d.fmt(hi/cs)}">
+        <div class="cmp-band" style="left:${pos(lo/cs)}%;width:${pos(hi/cs)-pos(lo/cs)}%"></div>
+        ${d.pro?`<div class="cmp-pro" style="left:${pos(d.pro[0]/cs)}%;width:${pos(d.pro[1]/cs)-pos(d.pro[0]/cs)}%"></div>`:""}
         ${vals.map(v=>`<i class="cmp-d" style="left:${pos(v)}%"></i>`).join("")}
         <i class="cmp-m" style="left:${pos(med)}%;border-color:var(--${col})"></i>
       </div>
-      <div class="cmp-scale num"><span>${m.fmt(m.min)}</span><span>${nIn} / ${vals.length}개 동작이 범위 안</span><span>${m.fmt(m.max)}</span></div>`;
+      <div class="cmp-scale num"><span>${d.fmt(min/cs)}</span><span>${isMean?`${nIn} / ${vals.length}개 동작에서 완성`:`${nIn} / ${vals.length}개 동작이 범위 안`}</span><span>${d.fmt(max/cs)}</span></div>`;
     box.appendChild(row)}
   card.hidden=!shown;
 $("cmpPro").hidden=!shownPro}
