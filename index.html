@@ -336,6 +336,8 @@ td.r{color:var(--muted); font-size:.8rem; text-align:right; white-space:nowrap; 
 .sw.open{grid-column:1/-1}.sw.open .ph{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px}.sw.open>img{display:none}
 .sw .ph figure.play{cursor:pointer}
 .sw .ph figure.play::after{content:"";display:none; position:absolute; top:5px; right:5px; width:22px; height:22px; border-radius:50%; background:rgba(0,0,0,.62); color:#fff; font-size:.62rem; display:flex; align-items:center; justify-content:center}
+.mrow{cursor:pointer}.mchev{color:var(--muted);font-size:.7rem;display:inline-block;transition:transform .15s}.mrow.open .mchev{transform:rotate(180deg)}.mdet td{padding:8px 2px 12px}
+.mgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.mgrid figure{margin:0}.mgrid img,.mgrid .none{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:10px;display:block;background:var(--stage)}.mgrid .none{display:flex;align-items:center;justify-content:center;color:#8A96A3;font-size:.72rem}.mgrid figcaption{font-size:.76rem;margin-top:4px;line-height:1.4}
 .sw .mc{display:flex;align-items:center;gap:6px;font-size:.78rem;color:var(--muted)}.sw .mc i{width:8px;height:8px;border-radius:50%;flex:none}
 .sw .phbtn{align-self:flex-start; margin-top:4px; font:inherit; font-size:.78rem; font-weight:700; color:var(--accent); background:none; border:0; padding:2px 0; cursor:pointer}
 
@@ -680,6 +682,7 @@ details.adv .switch{border-top:1px solid var(--line);padding-top:12px;margin-top
 
   <!-- 4. 결과 -->
   <section id="v-result" class="wrap" hidden>
+    <div class="card" id="todayCard" hidden><h3>오늘은 이것만</h3><div id="rToday" class="coach"></div></div>
     <div class="card">
       <div class="verdict">
         <div class="lamp ring" id="rLamp" data-v="-"></div>
@@ -730,6 +733,7 @@ details.adv .switch{border-top:1px solid var(--line);padding-top:12px;margin-top
     <div class="card" data-rt="det">
       <h3>핵심 지표 <span class="muted" style="font-weight:400">(동작별 중앙값)</span></h3>
       <div style="overflow-x:auto"><table id="rTable"></table></div>
+      <p class="muted" style="font-size:.74rem;margin:6px 0 0">항목을 누르면 그 판정에 쓴 단계별 사진을 볼 수 있어요.</p>
     </div>
 
     <div class="card" id="angCard" data-rt="det" hidden>
@@ -1774,7 +1778,7 @@ function renderResult(complete){
   const gauge=sv=>sv==null?`<span class="muted" style="font-size:.75rem">참고</span>`:`<div class="gg" role="img" aria-label="${svWord(sv)}"><i style="left:${(svPos(sv)*100).toFixed(1)}%"></i></div>`;
   const addRow=k=>{const d=MET[k],v=medMet(k,uw);let t=v==null?null:d.fmt(v);
     if(t&&k==="stride"){const tot=uw.length,ok=uw.filter(s=>s.ext&&s.ext.stride_max!=null).length;if(ok<tot)t+=` (${tot}회 중 ${ok}회)`}
-    rows.push([d.tl(mode),t,d.rng(mode),v==null?null:d.sev(v,mode)])};
+    rows.push([d.tl(mode),t,d.rng(mode),v==null?null:d.sev(v,mode),k])};
   if(mode==="PITCHING")METS.PITCHING.forEach(addRow);
   else{addRow("tilt");
     rows.push(["앞무릎 각도(코칭 참고)",M.knee==null?null:`${Math.round(M.knee)}°`,"참고용",null]);
@@ -1782,14 +1786,15 @@ function renderResult(complete){
     if(medMet("head",uw)!=null)addRow("head");else rows.push(["머리 이동(콘택트)",M.head==null?null:`${Math.round(M.head*100)}%`,"코칭 참고",null]);
     addRow("shift");
     {const fd=uw.map(s=>MET.ftDone.get(s)).filter(v=>v!=null),fr=fd.length?fd.reduce((a,b)=>a+b,0)/fd.length:null;
-     rows.push(["팔로스루 완성",fr==null?null:`${fd.filter(Boolean).length}/${fd.length}회`,MET.ftDone.rng(),fr==null?null:MET.ftDone.sev(fr)])}}
+     rows.push(["팔로스루 완성",fr==null?null:`${fd.filter(Boolean).length}/${fd.length}회`,MET.ftDone.rng(),fr==null?null:MET.ftDone.sev(fr),"ftDone"])}}
   if(mode==="PITCHING"&&+state.dist>0){const sp=(state.throws||[]).filter(x=>x.kmh).map(x=>x.kmh);
     rows.push(["평균 구속(추정)",sp.length?`${Math.round(median(sp))}km/h`:null,sp.length?`최고 ${Math.round(Math.max(...sp))}`:"참고용",null])}
   renderSpeed(an);
   state.rows=rows;
   $("rTable").innerHTML=`<tr><th>지표</th><th style="text-align:right">측정값</th><th style="text-align:right">상태</th></tr>`+
-    rows.map(([l,v,r,sv])=>`<tr><td>${l}<div class="muted" style="font-size:.74rem">권장 ${r}</div></td><td class="v">${v??'<span class="muted">측정 불가</span>'}</td><td style="text-align:right;width:96px">${v==null?"":gauge(sv)+(sv==null?"":`<div style="font-size:.72rem;font-weight:700;text-align:right;margin-top:3px;color:var(--${svKey(sv)})">${svWord(sv)}</div>`)}</td></tr>`).join("")+
+    rows.map(([l,v,r,sv,mk])=>`<tr${mk&&v!=null?` class="mrow" data-k="${mk}"`:""}><td>${l}${mk&&v!=null?` <span class="mchev" aria-hidden="true">▾</span>`:""}<div class="muted" style="font-size:.74rem">권장 ${r}</div></td><td class="v">${v??'<span class="muted">측정 불가</span>'}</td><td style="text-align:right;width:96px">${v==null?"":gauge(sv)+(sv==null?"":`<div style="font-size:.72rem;font-weight:700;text-align:right;margin-top:3px;color:var(--${svKey(sv)})">${svWord(sv)}</div>`)}</td></tr>`).join("")+
     `<tr><td colspan="3" class="muted" style="font-size:.74rem;border-top:0;padding-top:4px"><span class="gg" style="display:inline-block;width:46px;vertical-align:middle;margin:0 4px 0 0"></span>왼쪽 초록일수록 권장 범위 안이에요 (초록 좋음 · 노랑 관찰 · 빨강 주의)</td></tr>`;
+  $("rTable").querySelectorAll("tr.mrow").forEach(tr=>{tr.tabIndex=0;tr.setAttribute("role","button");tr.setAttribute("aria-expanded","false");tr.onclick=()=>toggleMetDet(tr);tr.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();toggleMetDet(tr)}}});
 
   const g=$("rSwings");g.innerHTML="";
   if(!an.swings.length)g.innerHTML=`<p class="muted" style="grid-column:1/-1">감지된 동작이 없어요.</p>`;
@@ -3265,6 +3270,14 @@ const COACH={
       goodT:v=>`보폭이 키 대비 ${Math.round(v)}%로 알맞아요.`,
       why:v=>v<75?`보폭이 키 대비 ${Math.round(v)}%로 짧아요. 하체를 덜 쓰면 팔로만 던지게 돼요.`:`보폭이 키 대비 ${Math.round(v)}%로 길어요. 너무 길면 상체가 늦게 따라와 어깨에 부담이 가요.`,
       drills:["마운드에 키의 90% 안팎 지점을 테이프로 표시하고 그 위에 앞발을 딛는 연습을 하세요.","앞발을 딛고 2초 멈추는 '착지 정지' 드릴로 균형을 확인하세요."]},
+    {k:"abd",name:"어깨 각도",title:"착지 때 팔을 미리 올리기",fmt:v=>`${Math.round(v)}°`,get:s=>s.snap.abd,range:[80,110],ok:[65,125],goalT:"다음 목표: 앞발이 닿을 때 어깨 각도 80~110°",
+      goodT:v=>`앞발이 닿을 때 팔이 알맞게 올라와 있어요 (어깨 각도 ${Math.round(v)}°).`,
+      why:v=>v<80?`앞발이 땅에 닿을 때 어깨 각도가 ${Math.round(v)}°로 권장(80~110°)보다 작아요. 팔이 몸 쪽에 붙어 늦게 올라오고 있다는 뜻이고, 늦게 올라오면 어깨·팔꿈치 부담이 커져요.`:`앞발이 땅에 닿을 때 어깨 각도가 ${Math.round(v)}°로 권장(80~110°)보다 커요. 팔이 너무 높이 벌어져 있다는 뜻이에요.`,
+      drills:["앞발을 내딛을 때 팔을 'L'자(팔꿈치 어깨 높이)로 미리 올려두는 연습을 해보세요.","거울 앞에서 앞발 착지 자세로 멈추고 팔 모양이 'L'자인지 확인하세요."]},
+    {k:"elbowA",name:"공 놓을 때 팔꿈치 각도",title:"공 놓을 때 팔 각도 확인하기",ref:true,fmt:v=>`${Math.round(v)}°`,get:s=>s.snap.elbow,range:[80,115],ok:[65,130],goalT:"다음 목표: 공 놓을 때 팔꿈치 각도 80~115°",
+      goodT:v=>`공 놓을 때 팔꿈치 각도가 참고 범위 안이에요 (${Math.round(v)}°).`,
+      why:v=>`공 놓는 순간 팔꿈치 각도가 ${Math.round(v)}°로 참고 범위(80~115°) 밖이에요. 이 기준은 앱의 임시 값이고, 공 놓는 순간 장면이 정확히 잡혔는지에 따라 달라질 수 있어요.`,
+      drills:["옆에서 찍은 영상으로 공을 놓는 순간 팔 모양을 코치와 함께 확인해 보세요.","수건 드릴로 팔이 지나가는 길을 천천히 익혀 보세요."]},
     {k:"knee",name:"앞다리 버티기",title:"앞다리로 단단히 버티기",fmt:v=>`${Math.round(v)}°`,get:s=>s.snap.knee,dir:1,good:135,ok:125,
       goodT:v=>`앞발을 딛은 뒤 앞다리가 잘 버텨요 (${Math.round(v)}°).`,
       why:v=>`공을 놓을 때 앞무릎이 ${Math.round(v)}°로 많이 굽었어요. 앞다리가 무너지면 힘이 빠져 팔로 던지게 돼요.`,
@@ -3325,11 +3338,33 @@ function gapOf(it,v){
     return v<it.range[0]?(it.range[0]-v)/(it.range[0]-it.ok[0]):(v-it.range[1])/(it.ok[1]-it.range[1])}
   return it.dir<0?(v-it.good)/(it.ok-it.good):(it.good-v)/(it.good-it.ok);
 }
+const TIPK={tilt:TIPS.trunk_tilt,knee:TIPS.knee_flex,elbowH:TIPS.elbow_drop,stride:TIPS.stride,
+  abd:"앞발이 닿을 때 팔이 늦게 올라오거나 너무 벌어져 있어요. 팔을 'L'자로 미리 올려두는 연습을 해보세요.",
+  elbowA:"공 놓는 순간 팔꿈치 각도가 참고 범위 밖이에요(임시 기준). 코치와 함께 옆에서 확인해 보세요.",
+  head:"공을 맞히는 순간 머리가 많이 움직여요. 공 끝까지 머리를 고정해 보세요.",
+  shift:"콘택트 때 체중이 앞발로 덜 실려요. 앞다리 위로 체중을 옮기는 연습을 해보세요."};
+const MET_PHASE={PITCHING:{elbowH:"공 놓기",tilt:"공 놓기",abd:"앞발 착지",elbowA:"공 놓기",knee:"공 놓기",stride:"앞발 착지"},BATTING:{tilt:"콘택트",head:"콘택트",shift:"콘택트",ftDone:"팔로스루"}};
+function toggleMetDet(tr){
+  const nx=tr.nextElementSibling;if(nx&&nx.classList.contains("mdet")){nx.remove();tr.setAttribute("aria-expanded","false");tr.classList.remove("open");return}
+  const k=tr.dataset.k,mode=state.mode,d=MET[k],lab=MET_PHASE[mode]&&MET_PHASE[mode][k];if(!d||!lab)return;
+  const det=document.createElement("tr");det.className="mdet";const td=document.createElement("td");td.colSpan=3;
+  const grid=el("div","mgrid");let n=0;
+  for(const s of state.an.swings.filter(usableSwing)){const v=d.get(s);if(v==null||Number.isNaN(v))continue;n++;
+    const j=(s.phases||[]).findIndex(p=>p.l===lab),p=j>=0?s.phases[j]:null,fig=el("figure");
+    if(p&&p.thumb){const im=new Image();im.alt=`동작 ${s.n} ${lab}`;im.src=p.thumb.toDataURL("image/jpeg",.8);fig.appendChild(im);
+      if(p.t!=null&&vid.currentSrc){fig.style.cursor="pointer";fig.onclick=()=>openSlow(s,j)}}
+    else fig.appendChild(el("div","none","장면을 못 찾음"));
+    const sv=k==="ftDone"?null:d.sev(v,mode),cap=el("figcaption");
+    cap.innerHTML=`<b>#${s.n}</b> · ${k==="ftDone"?(v?"완성":"짧음"):d.fmt(v)}${sv==null?"":` · <span style="color:var(--${svKey(sv)});font-weight:700">${svWord(sv)}</span>`}<br><span class="muted">기준 ${d.rng(mode)}</span>`;
+    fig.appendChild(cap);grid.appendChild(fig)}
+  td.appendChild(el("p","muted",n?`'${lab}' 장면이에요. 이 지표를 잴 때 쓴 동작이고, 사진을 누르면 느린 영상으로 볼 수 있어요.`:"이 지표를 잰 동작이 없어요."));td.lastChild.style.cssText="margin:0 0 6px;font-size:.76rem";
+  td.appendChild(grid);det.appendChild(td);tr.after(det);tr.setAttribute("aria-expanded","true");tr.classList.add("open")}
 function coaching(S,an,mode,hist){
   const sw=an.swings,items=COACH[mode],res=[];
   for(const it of items){const vals=sw.filter(usableSwing).map(it.get).filter(v=>v!=null);if(!vals.length)continue;const v=median(vals),sv=sevOf(it.k,v,mode),base=gapOf(it,v);   /* 등급은 공용 판정(sevOf) 하나로 */
     res.push({it,v,sv,g:sv>0?1+sv:Math.min(base,-.01),vals})}
-  const alerts=S.tips.map(([k,c])=>`${TIPS[k]} (${c}회)`),each=mode==="BATTING"?"스윙마다":"투구마다";
+  const uwS=sw.filter(usableSwing),alerts=res.filter(r=>r.sv>=.5).sort((a,b)=>b.sv-a.sv).map(r=>{const n=uwS.filter(s=>{const v=r.it.get(s);return v!=null&&sevOf(r.it.k,v,mode)>=.5}).length;
+    return`${r.it.name} ${r.it.fmt(r.v)} · 주의 (권장 ${MET[r.it.k].rng(mode)}) — ${TIPK[r.it.k]} (동작 ${r.vals.length}개 중 ${n}개)`}),each=mode==="BATTING"?"스윙마다":"투구마다";
   const goods=[],out={alerts,goods,focus:null,note:null};
   // 일관성
   let cons=null;
@@ -3338,13 +3373,13 @@ function coaching(S,an,mode,hist){
   const prev=hist.filter(h=>h.mode===mode&&h.med).at(-1);
   const trend=(k,v,it)=>{if(!prev||prev.med[k]==null)return null;const p=prev.med[k],better=it.range?Math.abs(v-(it.range[0]+it.range[1])/2)<Math.abs(p-(it.range[0]+it.range[1])/2):(it.dir<0?v<p:v>p),same=Math.abs(v-p)<(it.k==="head"||it.k==="elbowH"?.02:1.5);
     return`지난 기록(${fmtDate(prev.ts)}) ${it.fmt(p)} → 이번 ${it.fmt(v)}${same?", 비슷해요":better?", 좋아졌어요":", 조금 늘었어요"}.`};
-  const ranked=[...res].sort((a,b)=>b.g-a.g);
+  const ranked=[...res].filter(r=>!r.it.ref).sort((a,b)=>b.g-a.g);
   res.filter(r=>r.g<=0).sort((a,b)=>a.g-b.g).forEach(r=>{let t=r.it.goodT(r.v);const tr=trend(r.it.k,r.v,r.it);if(tr&&/좋아졌어요/.test(tr))t+=` ${tr}`;goods.push(t)});
   if(cons&&cons.r<=.6)goods.push(`${each} ${jo(cons.name,"이","가")} 일정해요. 좋은 습관이 자리 잡고 있어요.`);
   const top=ranked[0];
   if(top&&top.g>=1&&(!cons||top.g>=cons.r-1)){   /* 결과 표의 권장 범위를 벗어난 항목만 '고칠 점'으로 (범위 안이면 아래 '유지하기'로) */
     const it=top.it,v=top.v;let goal;const gk=svKey(top.sv),gw=svWord(top.sv);
-    if(it.range)goal=`다음 목표: 보폭 키 대비 ${it.range[0]}~${it.range[1]}%`;
+    if(it.goalT)goal=it.goalT;else if(it.range)goal=`다음 목표: 보폭 키 대비 ${it.range[0]}~${it.range[1]}%`;
     else if(it.dir<0){const tg=Math.max(it.good,it.k==="head"?Math.floor(v*.8*100/5)*5/100:Math.floor(v*.8));goal=`다음 목표: ${it.name} ${it.fmt(tg)} 이하`}
     else if(it.k==="elbowH")goal="다음 목표: 공을 놓을 때 팔꿈치를 어깨선 높이까지 올리기";
     else goal=`다음 목표: ${it.name} ${it.fmt(it.good)} 이상`;
@@ -3355,7 +3390,7 @@ function coaching(S,an,mode,hist){
     out.focus={k:"consist",title:mode==="BATTING"?"매번 같은 자세로 스윙하기":"매번 같은 자세로 던지기",why:`${each} ${cons.name} 차이가 커요 (표준편차 ${cons.it.fmt(cons.d)}). 자세가 들쭉날쭉하면 결과도 들쭉날쭉해져요.`,
       drills:mode==="BATTING"?["스탠스 폭과 그립 높이를 정하고, 매 스윙 전 같은 준비 동작(루틴)을 반복하세요.","천천히 10번 연속 같은 스윙을 한 뒤 속도를 조금씩 올려보세요."]
         :["와인드업부터 착지까지 같은 리듬으로, 처음엔 70% 힘으로 10개 연속 던져보세요.","앞발 착지 지점을 표시하고 매번 같은 곳에 딛는지 확인하세요."],goal:`다음 목표: ${CFG.minSwings}번 이상에서 ${cons.name} 차이 줄이기`,trend:null};
-  }else if(res.length){
+  }else if(ranked.length){
     /* 모두 잘하고 있을 때: 여유가 가장 적은 항목을 '유지 포인트'로 */
     const it=ranked[0].it,v=ranked[0].v;
     out.focus={k:it.k,title:`${it.name} 유지하기`,why:`모든 항목이 좋은 범위예요. 그중 ${it.name}(${it.fmt(v)})${(()=>{const c=it.name.charCodeAt(it.name.length-1);return(c>=0xAC00&&c<=0xD7A3&&(c-0xAC00)%28)?"이":"가"})()} 기준에 가장 가까워서, 피로해지면 먼저 흐트러질 수 있어요.`,
@@ -3366,14 +3401,14 @@ function coaching(S,an,mode,hist){
   return out;
 }
 function renderCoach(C){
-  const box=$("rCoach");box.innerHTML="";
+  const box=$("rCoach");box.innerHTML="";$("todayCard").hidden=true;$("rToday").innerHTML="";
   const sec=(title,cls,items)=>{if(!items.length)return;const d=el("div");d.appendChild(el("h4",null,title));const ul=el("ul",cls);items.forEach(t=>ul.appendChild(el("li",null,t)));d.appendChild(ul);box.appendChild(d)};
   sec("주의가 필요한 점","alerts",C.alerts);
-  if(C.focus){const f=el("div","focus");{const sp=el("span","muted",C.alerts.length?"그다음 집중할 한 가지":"이번에 집중할 한 가지");if(C.focus.grade){const gp=el("span","pill",C.focus.grade[0]);gp.style.cssText=`background:var(--${C.focus.grade[1]});margin-left:6px`;sp.appendChild(gp)}f.appendChild(sp)}
+  if(C.focus){const f=el("div","focus");{const sp=el("span","muted",C.focus.grade?"가장 먼저 고칠 한 가지":"이번에 이어갈 한 가지");if(C.focus.grade){const gp=el("span","pill",C.focus.grade[0]);gp.style.cssText=`background:var(--${C.focus.grade[1]});margin-left:6px`;sp.appendChild(gp)}f.appendChild(sp)}
     f.appendChild(el("span","ft",C.focus.title));f.appendChild(el("p",null,C.focus.why));if(C.focus.trend)f.appendChild(el("p",null,C.focus.trend));
     const ol=el("ol");C.focus.drills.forEach(t=>ol.appendChild(el("li",null,t)));f.appendChild(ol);if(C.focus.goal)f.appendChild(el("span","goal",C.focus.goal));
     {const dl=drillsFor(C.focus.k,state.mode);if(dl.length){const bx=el("div","drillbtns");dl.forEach(d=>{const b=el("button","btn","▶ "+d.name+" 따라하기");b.type="button";b.addEventListener("click",()=>openDrill(d.id));bx.appendChild(b)});f.appendChild(bx)}}
-    box.appendChild(f)
+    $("rToday").appendChild(f);$("todayCard").hidden=false
     if(C.next){const d=el("div");d.appendChild(el("h4",null,"그다음 다듬을 점"));d.appendChild(el("p",null,C.next));d.lastChild.style.cssText="margin:0;font-size:.9rem";box.appendChild(d)}}
   sec("잘하고 있는 점","goods",C.goods);
   if(C.note)box.appendChild(el("p","hint",C.note));
@@ -3383,7 +3418,7 @@ function renderCoach(C){
 function coachText(C,S){
   const L=[];if(!C)return[["• 동작을 더 모으면 개선 포인트를 안내해 드려요.","t"]];
   if(C.alerts.length){L.push(["주의가 필요한 점","h"]);C.alerts.forEach(t=>L.push(["• "+t,"alert"]))}
-  if(C.focus){L.push([(C.alerts.length?"그다음 집중할 한 가지: ":"이번에 집중할 한 가지: ")+C.focus.title,"h"]);L.push([C.focus.why,"mut"]);if(C.focus.trend)L.push([C.focus.trend,"mut"]);
+  if(C.focus){L.push(["오늘은 이것만: "+C.focus.title,"h"]);L.push([C.focus.why,"mut"]);if(C.focus.trend)L.push([C.focus.trend,"mut"]);
     C.focus.drills.forEach((d,i)=>L.push([`${i+1}. ${d}`,"t"]));if(C.focus.goal)L.push([C.focus.goal,"t"]);if(C.next)L.push(["그다음 다듬을 점: "+C.next,"mut"])}
   if(C.goods.length){L.push(["잘하고 있는 점","h"]);C.goods.forEach(t=>L.push(["✓ "+t,"good"]))}
   if(C.note)L.push([C.note,"mut"]);
