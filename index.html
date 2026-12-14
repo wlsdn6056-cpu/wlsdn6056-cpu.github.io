@@ -1735,7 +1735,7 @@ function renderResult(complete){
   if(state.mode==="PITCHING")rows.push(["팔꿈치 높이(어깨 대비)",M.elbowH==null?null:`${M.elbowH>=0?"+":""}${Math.round(M.elbowH*100)}%`,`≥ ${L.elbow_drop[0]*100}%`,M.elbowH==null?null:severity(M.elbowH,...L.elbow_drop)]);
   rows.push([`몸통 측방 기울기(${state.mode==="BATTING"?"콘택트":"릴리스"})`,M.tilt==null?null:`${Math.round(M.tilt)}°`,`≤ ${tiltLim(state.mode)[0]}°`,M.tilt==null?null:severity(M.tilt,...tiltLim(state.mode))]);
   if(state.mode==="PITCHING"){const A=median(an.swings.map(s=>s.snap&&s.snap.abd).filter(v=>v!=null));
-    rows.push(["어깨 각도(앞발 착지)",A==null?null:`${Math.round(A)}°`,"90~100°",A==null?null:Math.max(severity(A,80,65),severity(A,110,125))])}
+    rows.push(["어깨 각도(앞발 착지)",A==null?null:`${Math.round(A)}°`,"80~110°",A==null?null:Math.max(severity(A,80,65),severity(A,110,125))])}
   if(state.mode==="PITCHING")rows.push(["앞무릎 각도",M.knee==null?null:`${Math.round(M.knee)}°`,`≥ ${L.knee_flex[0]}°`,M.knee==null?null:severity(M.knee,...L.knee_flex)]);
   else rows.push(["앞무릎 각도(코칭 참고)",M.knee==null?null:`${Math.round(M.knee)}°`,"참고용",null]);
   if(state.mode==="PITCHING")rows.push(["보폭(신장 대비)",M.stride==null?null:`${Math.round(M.stride)}%`+(()=>{const tot=an.swings.filter(s=>swingLevel(s)[0]!=="측정 부족").length,ok=an.swings.filter(s=>s.ext&&s.ext.stride_max!=null).length;return ok<tot?` (${tot}회 중 ${ok}회)`:""})(),`${L.stride_low[0]}~${L.stride_high[0]}%`,M.stride==null?null:Math.max(severity(M.stride,...L.stride_low),severity(M.stride,...L.stride_high))]);
@@ -1759,7 +1759,7 @@ function renderResult(complete){
     d.innerHTML=`${s.thumb?`<img alt="동작 ${s.n} 장면" data-th="${s.thumb._th||""}" src="${s.thumb.toDataURL("image/jpeg",.8)}">`:""}<div class="meta"><div class="row"><b class="num">#${s.n} · ${fmt1(s.peakT)}</b><span class="pill" style="background:var(--${k})">${lv}</span></div><span class="muted">${s.flags.map(f=>COMP_LABEL[f]).join(", ")||"주의 항목 없음"}</span>${s.noLanding?`<span class="muted" style="font-size:.76rem">앞발 착지를 못 찾아 보폭은 뺐어요</span>`:""}${s.kmh?`<span class="num" style="font-weight:600">구속 약 ${Math.round(s.kmh)}km/h</span>`:""}${s.snap&&s.snap.abd!=null?`<span class="muted" style="font-size:.76rem">어깨 각도 ${Math.round(s.snap.abd)}°</span>`:""}${s.snap&&(s.snap.headMove!=null||s.snap.ftDone!=null||s.snap.shift!=null)?`<span class="muted" style="font-size:.76rem">${[s.snap.shift!=null?`앞다리 체중 ${Math.round(clamp(s.snap.shift,0,1)*100)}%`:"",s.snap.headMove!=null?`머리 이동 ${Math.round(s.snap.headMove*100)}%`:"",s.snap.ftDone!=null?(s.snap.ftDone?"팔로스루 완성":"팔로스루 짧음"):""].filter(Boolean).join(" · ")}</span>`:""}${s.preJudge?`<span class="muted" style="font-size:.74rem">공 놓기 직전 장면으로 판정</span>`:""}<span class="muted" style="font-size:.74rem">측정 신뢰도 ${swingQ(s)}</span>${s.phases&&s.phases.some(p=>p.thumb)?`<button type="button" class="phbtn">단계별 사진 보기 ▾</button>`:""}</div>`;
     if(s.phases&&s.phases.some(p=>p.thumb)){const ph=document.createElement("div");ph.className="ph";
       ph.innerHTML=s.phases.map(p=>`<figure>${p.thumb?`<img alt="${p.l}" data-th="${p.thumb._th||""}" src="${p.thumb.toDataURL("image/jpeg",.75)}">`:`<div class="none">장면을<br>못 찾음</div>`}<figcaption>${p.l}</figcaption></figure>`).join("");
-      d.insertBefore(ph,d.querySelector(".meta"));
+      d.appendChild(ph);   /* 사진은 이 동작 카드 바로 아래에 */
       ph.querySelectorAll("figure").forEach((f,j)=>{if(s.phases[j].t!=null&&vid.currentSrc){f.classList.add("play");f.onclick=()=>openSlow(s,j)}});
       const bt=d.querySelector(".phbtn");bt.onclick=()=>{const o=d.classList.toggle("open");bt.textContent=o?"단계별 사진 접기 ▴":"단계별 사진 보기 ▾"}}
     if(complete&&state.mode==="PITCHING"&&an.swings.some(x=>x.kmh)){const tg=document.createElement("div");tg.className="ptag";
@@ -1892,7 +1892,7 @@ function guidePage(S){
   if(state.mode==="PITCHING"){
     items.push(["팔꿈치 높이(어깨 대비)","공을 놓을 때 어깨선 대비 팔꿈치 높이예요. -5% 이상을 권장해요. 어깨선보다 많이 낮으면 팔꿈치 안쪽 부담(리틀리그 엘보)이 커져요. 공 놓는 순간이 흐리면 바로 직전 장면으로 재요."]);
     items.push(["몸통 측방 기울기(릴리스)","공을 놓을 때 몸이 옆으로 기운 정도예요. 30° 이하를 권장해요(글러브 쪽으로 어느 정도 기우는 건 자연스러워요). 많이 기울면 허리와 어깨에 부담이 커져요."]);
-    items.push(["어깨 각도(앞발 착지)","앞발이 땅에 닿는 순간 몸통 선과 위팔이 이루는 각이에요. 90~100°를 권장해요. 작으면 팔이 늦게 올라온다는 뜻이에요. 앞이나 뒤에서 찍은 영상에서만 재요."]);
+    items.push(["어깨 각도(앞발 착지)","앞발이 땅에 닿는 순간 몸통 선과 위팔이 이루는 각이에요. 80~110°를 권장해요. 작으면 팔이 늦게 올라온다는 뜻이에요. 앞이나 뒤에서 찍은 영상에서만 재요."]);
     items.push(["앞무릎 각도","공을 놓을 때 앞무릎 각도예요. 125° 이상을 권장해요. 너무 굽으면 하체가 못 버티고 무릎 부담이 커져요."]);
     items.push(["보폭(신장 대비)","키 대비 내딛는 발의 거리예요. 70~110%를 권장해요. 옆에서 찍은 영상에서만 재고, 정면·비스듬한 영상은 측정 불가로 표시해요."]);
     if(+state.dist>0)items.push(["구속(추정)",`공이 손을 떠나는 순간(투구 동작)과 미트에 꽂히는 소리 사이의 시간으로 계산한 평균 속도예요. 투구판~홈 ${state.dist}m 기준이에요. 스피드건(손을 떠나는 순간 속도)보다 5~10% 낮게 나오고, 일반 영상에서 오차는 ±5% 안팎이에요.`]);}
