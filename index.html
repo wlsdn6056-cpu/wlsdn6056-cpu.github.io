@@ -1540,7 +1540,9 @@ $("file").addEventListener("change",e=>{const f=e.target.files[0];e.target.value
    저장해 둔 설정(종목·거리 등)은 바꾸지 않는다 */
 const SAMPLE_URL="sample/pitching.mp4";
 $("sampleBtn").addEventListener("click",async()=>{
-  const b=$("sampleBtn"),old=b.textContent;b.disabled=true;b.textContent="샘플 영상 받는 중…";$("homeErr").hidden=true;
+  const b=$("sampleBtn"),old=b.textContent;$("homeErr").hidden=true;
+  if(document.querySelector("input[name=mode]:checked").value==="BATTING"){const e=$("homeErr");e.hidden=false;e.textContent="타격 샘플은 준비 중이에요. 투구 샘플은 '투구·송구'를 고른 뒤 눌러 주세요. 지금 고른 타격 모드는 그대로 둘게요.";return}   /* 모드를 바꾸지 않는다 */
+  b.disabled=true;b.textContent="샘플 영상 받는 중…";
   try{const r=await fetch(SAMPLE_URL);if(!r.ok)throw new Error("HTTP "+r.status);const bl=await r.blob();
     const f=new File([bl],"샘플_투구영상.mp4",{type:"video/mp4"});
     try{document.querySelector("input[name=mode][value=PITCHING]").checked=true;syncDist();syncHome()}catch{}
@@ -2436,9 +2438,17 @@ function relGraph(p,st,o){o=o||{};const W=240,H=300,X0=-.4,X1=.4,Y0=.35,Y1=1.35,
   [[1,"머리 높이"],[.5,"키의 50%"]].forEach(([v,t])=>{g+=`<line x1="0" x2="${W}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)" stroke-dasharray="4 4"/><text x="6" y="${Y(v)-4}" font-size="9" fill="var(--muted)">${t}</text>`});
   g+=`<text x="${X(0)+4}" y="${H-8}" font-size="9" fill="var(--muted)">몸통 중심선</text><text x="${W-6}" y="${H-8}" text-anchor="end" font-size="9" fill="var(--muted)">+ 진행 방향</text>`;
   const mxp=X(cl(st.mx,X0,X1)),myp=Y(cl(st.my,Y0,Y1));
-  p.forEach((b,i)=>{const cx=X(cl(b.x,X0,X1)),cy=Y(cl(b.y,Y0,Y1)),far=i===st.far&&p.length>=3,sel=o.sel===i;
-    g+=`<g class="rdot" data-i="${i}" ${o.tap?`tabindex="0" role="button" aria-label="동작 ${b.n} 릴리스 장면 보기" style="cursor:pointer"`:""}>${sel?`<circle cx="${cx}" cy="${cy}" r="15" fill="none" stroke="var(--ink)" stroke-width="2"/>`:""}<circle cx="${cx}" cy="${cy}" r="11" fill="${far?"var(--alert)":"#3B82F6"}" stroke="var(--surface)" stroke-width="1.5"/><text x="${cx}" y="${cy+4}" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">${b.n}</text></g>`});
-  g+=`<g stroke="#fff" stroke-width="5" opacity=".9"><line x1="${mxp-10}" x2="${mxp+10}" y1="${myp}" y2="${myp}"/><line x1="${mxp}" x2="${mxp}" y1="${myp-10}" y2="${myp+10}"/></g><g stroke="var(--ink)" stroke-width="2.2"><line x1="${mxp-10}" x2="${mxp+10}" y1="${myp}" y2="${myp}"/><line x1="${mxp}" x2="${mxp}" y1="${myp-10}" y2="${myp+10}"/></g>`;
+  const P=p.map(b=>[X(cl(b.x,X0,X1)),Y(cl(b.y,Y0,Y1))]),OFF=[[15,-9],[15,13],[-15,-9],[-15,13],[0,-19],[0,24],[24,2],[-24,2]],LP=[];
+  /* 번호는 점 옆에 둔다. 점·이미 놓은 번호와 가장 멀리 떨어진 방향을 고른다 (점이 겹쳐도 읽히게) */
+  const lab=P.map(([cx,cy],i)=>{let best=OFF[0],bs=-1;for(const[dx,dy]of OFF){const lx=cx+dx,ly=cy+dy;if(lx<8||lx>W-8||ly<12||ly>H-12)continue;
+      let m=1e9;P.forEach(([ox,oy],k)=>{if(k!==i)m=Math.min(m,Math.hypot(lx-ox,ly-oy))});LP.forEach(([ox,oy])=>{m=Math.min(m,Math.hypot(lx-ox,ly-oy)*1.2)});m=Math.min(m,Math.hypot(lx-mxp,ly-myp)*1.2);
+      if(m>bs){bs=m;best=[dx,dy]}}
+    LP.push([cx+best[0],cy+best[1]]);return best});
+  p.forEach((b,i)=>{const[cx,cy]=P[i],far=i===st.far&&p.length>=3,sel=o.sel===i;
+    g+=`<g class="rdot" data-i="${i}" ${o.tap?`tabindex="0" role="button" aria-label="동작 ${b.n} 릴리스 장면 보기" style="cursor:pointer"`:""}><circle cx="${cx}" cy="${cy}" r="16" fill="transparent"/>${sel?`<circle cx="${cx}" cy="${cy}" r="12" fill="none" stroke="var(--ink)" stroke-width="2"/>`:""}<circle cx="${cx}" cy="${cy}" r="7.5" fill="${far?"var(--alert)":"#3B82F6"}" stroke="#fff" stroke-width="1.5"/></g>`});
+  /* 평균 십자는 점 위에 가늘게, 번호는 맨 위에 */
+  g+=`<g stroke="#fff" stroke-width="4.5" opacity=".9"><line x1="${mxp-10}" x2="${mxp+10}" y1="${myp}" y2="${myp}"/><line x1="${mxp}" x2="${mxp}" y1="${myp-10}" y2="${myp+10}"/></g><g stroke="var(--ink)" stroke-width="2"><line x1="${mxp-10}" x2="${mxp+10}" y1="${myp}" y2="${myp}"/><line x1="${mxp}" x2="${mxp}" y1="${myp-10}" y2="${myp+10}"/></g>`;
+  p.forEach((b,i)=>{const far=i===st.far&&p.length>=3;g+=`<text x="${(LP[i][0]).toFixed(1)}" y="${(LP[i][1]+4.5).toFixed(1)}" text-anchor="middle" font-size="13" font-weight="800" fill="${far?"var(--alert)":"var(--ink)"}" stroke="#fff" stroke-width="3.5" paint-order="stroke" pointer-events="none">${b.n}</text>`});
   return`<svg class="relsvg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${o.aria||"릴리스 포인트 그래프"}">${g}</svg>`}
 const relStatHTML=st=>`<span>높이 흔들림 ±${Math.round(st.sy)}%</span><span>좌우 흔들림 ±${Math.round(st.sx)}%</span>`;
 function renderRelease(an){
@@ -3470,7 +3480,7 @@ function coaching(S,an,mode,hist){
     res.push({it,v,sv,g:sv>0?1+sv:Math.min(base,-.01),vals})}
   const uwS=sw.filter(usableSwing),alerts=res.filter(r=>r.sv>=.5).sort((a,b)=>b.sv-a.sv).map(r=>{const n=uwS.filter(s=>{const v=r.it.get(s);return v!=null&&sevOf(r.it.k,v,mode)>=.5}).length;
     return`${r.it.name} ${r.it.fmt(r.v)} · 주의 (권장 ${MET[r.it.k].rng(mode)}) — ${TIPK[r.it.k]} (동작 ${r.vals.length}개 중 ${n}개)`}),each=mode==="BATTING"?"스윙마다":"투구마다";
-  const goods=[],out={alerts,goods,focus:null,note:null};
+  const alertK=res.filter(r=>r.sv>=.5).sort((a,b)=>b.sv-a.sv).map(r=>r.it.k),goods=[],out={alerts,goods,focus:null,note:null};
   // 일관성
   let cons=null;
   if(sw.length>=3)for(const[k,lim,name]of CONSIST[mode]){const it=items.find(i=>i.k===k),vals=sw.map(it.get).filter(v=>v!=null);if(vals.length<3)continue;
@@ -3503,6 +3513,8 @@ function coaching(S,an,mode,hist){
   }
   if(!res.length&&sw.length)out.note="이 촬영 각도에서는 코칭 지표를 잴 수 없었어요. 앞이나 옆에서 전신이 보이게 찍어주세요.";
   else if(sw.length&&sw.length<3)out.note=`동작이 ${sw.length}번이라 참고용이에요. ${CFG.minSwings}번 이상 찍으면 ${each} 얼마나 일정한지도 알려드려요.`;
+  /* '오늘은 이것만'(1순위)에 나오는 항목은 아래 '주의가 필요한 점'에서 뺀다 */
+  if(out.focus&&out.focus.grade)out.alerts=alerts.filter((_,i)=>alertK[i]!==out.focus.k);
   return out;
 }
 function renderCoach(C){
