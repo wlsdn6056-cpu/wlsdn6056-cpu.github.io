@@ -680,6 +680,7 @@ details.adv .switch{border-top:1px solid var(--line);padding-top:12px;margin-top
     <div class="progress"><i id="scanBar"></i></div>
     <p class="num" id="scanText" style="font-size:.9rem">0% · 준비 중</p>
     <p class="muted" style="font-size:.85rem">끝날 때까지 화면을 켜둔 채 기다려 주세요. 다른 앱으로 가면 분석이 멈춰요.</p>
+    <p id="scanSlow" role="status" aria-live="polite" hidden style="font-size:.84rem;line-height:1.55;background:#FFF6E0;color:#5A4300;border-radius:10px;padding:10px 12px;margin:8px 0"></p>
     <button class="btn" id="cancelScan">분석 멈추고 지금까지 결과 보기</button>
   </section>
 
@@ -1270,7 +1271,8 @@ async function loadModel(){
   try{
     try{await tf.setBackend("webgl")}catch{await tf.setBackend("cpu")}
     await tf.ready();
-    const prog=f=>{const p=Math.round(f*100);setStatus(`AI 준비 중 ${p}%`,"");window.splashProgress&&window.splashProgress(f)};prog(0);
+    const prog=f=>{const p=Math.round(f*100);setStatus(`AI 준비 중 ${p}%`,"");window.splashProgress&&window.splashProgress(f);
+      if(SCAN.on){SCAN.ai=true;$("scanText").textContent=`AI 준비 중 ${p}% · 처음 한 번만 받아요 (약 10MB)`}};prog(0);
     /* 실제로 받은 바이트 수로 진행률을 계산한다(AI 파일 합계 약 9.7MB) */
     const TOTAL=9697869;let got=0;
     const pf=async(url,init)=>{const r=await fetch(url,init);if(!r.body||!window.ReadableStream||!r.ok)return r;
@@ -1279,7 +1281,7 @@ async function loadModel(){
       return new Response(st,{status:r.status,statusText:r.statusText,headers:r.headers})};
     try{model=await tf.loadGraphModel("model/model.json",{fetchFunc:pf})}
     catch(err){console.warn("진행률 없이 다시 불러오기",err);model=await tf.loadGraphModel("model/model.json")}
-    setStatus("AI 준비 마무리 중…","");window.splashProgress&&window.splashProgress(1,"AI 준비 마무리 중…");await new Promise(r=>setTimeout(r,60));
+    setStatus("AI 준비 마무리 중…","");window.splashProgress&&window.splashProgress(1,"AI 준비 마무리 중…");if(SCAN.on)$("scanText").textContent="AI 준비 마무리 중… 잠깐만요";await new Promise(r=>setTimeout(r,60));
     await tf.nextFrame();{const z=tf.zeros([1,256,256,3],"int32");const o=model.execute(z);await o.data();o.dispose();z.dispose()}await tf.nextFrame();
     setStatus("AI 준비됨","ok");
   }catch(e){console.error(e);setStatus("AI 불러오기 실패","err");
@@ -1328,7 +1330,7 @@ const inCan=document.createElement("canvas"),inCtx=inCan.getContext("2d",{willRe
 const PERF={seek:0,ai:0};   /* 단계별 시간 재기 (결과 화면에 표시) */
 async function infer(){
   const t0=performance.now();
-  if(!model){await startModel();if(!model)throw new Error("AI 모델을 쓸 수 없어요")}   /* 캐시에 없는 장면을 처음 읽을 때만 AI를 켠다 */
+  if(!model){await untilCancel(startModel());if(!model){if(state.cancel)return null;throw new Error("AI 모델을 쓸 수 없어요")}}   /* 캐시에 없는 장면을 처음 읽을 때만 AI를 켠다. AI를 받는 동안에도 '멈추기'가 바로 듣게 한다 */
   let a;try{const out=tf.tidy(()=>model.execute(tf.expandDims(tf.browser.fromPixels(inCan),0)));a=await out.array();out.dispose()}
   catch(err){console.warn("AI 계산 실패, 한 번 다시 시도",err);model=null;modelP=null;await startModel();if(!model)throw err;
     const out=tf.tidy(()=>model.execute(tf.expandDims(tf.browser.fromPixels(inCan),0)));a=await out.array();out.dispose()}
@@ -1345,10 +1347,20 @@ function mergePeople(list){const out=[];for(const p of list.sort((a,b)=>b.score-
    메모리(Map)에 올려 쓰고, 분석이 끝나면 이 기기 안(IndexedDB)에 최근 영상 4개까지 저장한다. 영상은 어디로도 보내지 않는다. */
 const PC={fp:null,m:new Map(),n0:0,hit:0,miss:0};
 const pcKey=(a,b)=>Math.round(vid.currentTime*1000)+"|"+a+"|"+b;
-const pcGet=k=>{if(!PC.fp)return null;const v=PC.m.get(k);if(v){PC.hit++;return structuredClone(v)}PC.miss++;return null};
-const pcPut=(k,v)=>{if(PC.fp)PC.m.set(k,structuredClone(v));return v};
+const pcGet=k=>{if(!PC.fp)return null;let v=PC.m.get(k);if(!v&&PC.near)v=pcNear(k);if(v){PC.hit++;return structuredClone(v)}PC.miss++;return null};
+/* 샘플 영상: 기기·브라우저마다 장면 시각(1/1000초)이나 자르기 위치가 몇 픽셀씩 달라 저장해 둔 결과를 못 찾으면, 그때부터 AI(약 10MB)를 받느라 분석이 한참 멈춘 것처럼 보였다.
+   그래서 샘플에서는 시각 ±20ms, 자르기 위치 ±6%, 크기 ±8% 안의 가장 가까운 저장 결과를 쓴다(관절 좌표는 영상 기준이라 거의 같다) */
+function pcIndex(){const ix=new Map();for(const[k,v]of PC.m){const a=k.split("|"),t=+a[0];if(a[1]==="c"){const key="c|"+a[2];if(!ix.has(key))ix.set(key,[]);ix.get(key).push([t,+a[3],+a[4],+a[5],v])}
+    else{const key="f|"+a[2];if(!ix.has(key))ix.set(key,[]);ix.get(key).push([t,0,0,1,v])}}return ix}
+function pcNear(k){const a=k.split("|"),t=+a[0];if(!PC.ix)PC.ix=pcIndex();
+  const L=PC.ix.get(a[1]==="c"?"c|"+a[2]:"f|"+a[2]);if(!L)return null;
+  const cx=a[1]==="c"?+a[3]:0,cy=a[1]==="c"?+a[4]:0,sz=a[1]==="c"?+a[5]:1;let best=null,bd=1e9;
+  for(const e of L){const dt=Math.abs(e[0]-t);if(dt>20)continue;const ds=Math.abs(e[3]-sz)/sz;if(ds>.08)continue;
+    const dp=Math.hypot(e[1]-cx,e[2]-cy)/sz;if(dp>.06)continue;const d=dt/20+ds+dp;if(d<bd){bd=d;best=e[4]}}
+  return best}
+const pcPut=(k,v)=>{if(PC.fp){PC.m.set(k,structuredClone(v));PC.ix=null}return v};
 const pcDB=()=>new Promise((res,rej)=>{const r=indexedDB.open("playball_pc",1);r.onupgradeneeded=()=>r.result.createObjectStore("pc",{keyPath:"fp"});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
-async function pcLoad(fp,sampleUrl){PC.fp=fp;PC.m=new Map();PC.hit=PC.miss=0;
+async function pcLoad(fp,sampleUrl){PC.fp=fp;PC.m=new Map();PC.hit=PC.miss=0;PC.near=!!sampleUrl;PC.ix=null;
   try{const db=await pcDB();const rec=await new Promise(r=>{const q=db.transaction("pc").objectStore("pc").get(fp);q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)});
     if(rec)for(const[k,v]of JSON.parse(rec.json))PC.m.set(k,v)}catch{}
   if(sampleUrl&&!PC.m.size)try{const r=await fetch(sampleUrl);if(r.ok)for(const[k,v]of await r.json())PC.m.set(k,v)}catch{}
@@ -1365,7 +1377,8 @@ async function detectAt(L){
   const vw=vid.videoWidth,vh=vid.videoHeight,s=L/Math.max(vw,vh);
   const W=Math.max(32,Math.round(vw*s/32)*32),H=Math.max(32,Math.round(vh*s/32)*32);
   inCan.width=W;inCan.height=H;inCtx.drawImage(vid,0,0,W,H);
-  return pcPut(_k,people(await infer(),(nx,ny)=>[nx*vw,ny*vh]));
+  const rows=await infer();if(!rows)return[];   /* 멈추기로 AI를 안 돌렸으면 빈 결과를 저장하지 않는다 */
+  return pcPut(_k,people(rows,(nx,ny)=>[nx*vw,ny*vh]));
 }
 async function detectFull(){return mergePeople([...(await detectAt(384)),...(await detectAt(640))])}
 async function detectCrop(cx,cy,size,S=256){
@@ -1375,7 +1388,8 @@ async function detectCrop(cx,cy,size,S=256){
   const sx=cx-size/2,sy=cy-size/2,k=S/size;
   const ax=Math.max(0,sx),ay=Math.max(0,sy),bx=Math.min(vw,sx+size),by=Math.min(vh,sy+size);
   if(bx-ax>2&&by-ay>2)inCtx.drawImage(vid,ax,ay,bx-ax,by-ay,(ax-sx)*k,(ay-sy)*k,(bx-ax)*k,(by-ay)*k);
-  return pcPut(_k,people(await infer(),(nx,ny)=>[sx+nx*size,sy+ny*size]));
+  const rows=await infer();if(!rows)return[];
+  return pcPut(_k,people(rows,(nx,ny)=>[sx+nx*size,sy+ny*size]));
 }
 const center=b=>[(b[0]+b[2])/2,(b[1]+b[3])/2];
 
@@ -1541,16 +1555,17 @@ $("file").addEventListener("change",e=>{const f=e.target.files[0];e.target.value
 const SAMPLE_URL="sample/pitching.mp4";
 $("sampleBtn").addEventListener("click",async()=>{
   const b=$("sampleBtn"),old=b.textContent;$("homeErr").hidden=true;
-  if(document.querySelector("input[name=mode]:checked").value==="BATTING"){const e=$("homeErr");e.hidden=false;e.textContent="타격 샘플은 준비 중이에요. 투구 샘플은 '투구·송구'를 고른 뒤 눌러 주세요. 지금 고른 타격 모드는 그대로 둘게요.";return}   /* 모드를 바꾸지 않는다 */
+  /* 타격 샘플은 아직 없어서, 타격 모드에서 눌러도 막지 않고 투구 샘플을 보여 준다. 저장해 둔 모드(타격)는 바꾸지 않는다 */
+  const wasBat=document.querySelector("input[name=mode]:checked").value==="BATTING";
   b.disabled=true;b.textContent="샘플 영상 받는 중…";
   try{const r=await fetch(SAMPLE_URL);if(!r.ok)throw new Error("HTTP "+r.status);const bl=await r.blob();
     const f=new File([bl],"샘플_투구영상.mp4",{type:"video/mp4"});
-    try{document.querySelector("input[name=mode][value=PITCHING]").checked=true;syncDist();syncHome()}catch{}
-    await loadFile(f,{mode:"PITCHING",hand:"R",dist:"0",ballOnly:true,sample:true})}
+    if(!wasBat)try{document.querySelector("input[name=mode][value=PITCHING]").checked=true;syncDist();syncHome()}catch{}
+    await loadFile(f,{mode:"PITCHING",hand:"R",dist:"0",ballOnly:true,sample:true,sampleFromBat:wasBat})}
   catch(err){console.error(err);const el=$("homeErr");el.hidden=false;el.textContent="샘플 영상을 받지 못했어요. 인터넷 연결을 확인하고 다시 눌러주세요."}
   finally{b.disabled=false;b.textContent=old}});
 async function loadFile(f,over){
-  $("homeErr").hidden=true;
+  $("homeErr").hidden=true;SCAN.on=false;clearInterval(SCAN.timer);
   state.cancel=true;await new Promise(r=>setTimeout(r,60));
   resetVideo();pickBusy=false;pickPending=null;
   if(!over)store.set("pb_settings",{...store.get("pb_settings",{}),...settings()});
@@ -1570,7 +1585,7 @@ async function loadFile(f,over){
   $("pickT").value=vid.duration?Math.round(st0/vid.duration*1000):0;await pickAt(+$("pickT").value);
   if(st0>0&&state.cands&&state.cands.length&&state.sel==null)$("pickMsg").textContent=`앞부분 인트로를 건너뛰고 ${fmt(st0)} 장면에서 ${state.cands.length}명을 찾았어요. 분석할 선수를 터치하세요.`;
   if(state.sample&&state.cands&&state.cands.length){if(state.sel==null){let bi=0;state.cands.forEach((c,i)=>{if(c.box[3]-c.box[1]>state.cands[bi].box[3]-state.cands[bi].box[1])bi=i});state.sel=bi;drawPick()}
-    const m=$("pickMsg");m.hidden=false;m.textContent="샘플 영상이에요. 선수를 자동으로 골라 두었어요. 아래 '이 선수로 분석 시작'을 눌러주세요."}
+    const m=$("pickMsg");m.hidden=false;m.textContent=(state.sampleFromBat?"타격 샘플은 준비 중이라 투구 샘플을 보여 드릴게요. ":"샘플 영상이에요. ")+"선수를 자동으로 골라 두었어요. 아래 '이 선수로 분석 시작'을 눌러주세요."}
 }
 
 /* --- 2. 선수 선택 --- */
@@ -1624,14 +1639,25 @@ document.querySelectorAll("[data-back]").forEach(b=>b.addEventListener("click",(
 $("again").addEventListener("click",async()=>{show("pick");$("pickT").value=Math.round(state.pickT/vid.duration*1000);await pickAt(+$("pickT").value)});
 
 /* --- 3. 전체 분석 --- */
+/* 분석 화면 상태: AI를 받는 중인지, 마지막으로 진행된 시각(멈춤 감지용) */
+const SCAN={on:false,ai:false,last:0,timer:null,wake:null};
+/* 오래 걸리는 작업을 기다리다가도 '멈추기'를 누르면 바로 빠져나온다 (작업 자체는 뒤에서 끝나도록 둔다) */
+function untilCancel(p){return Promise.race([p,new Promise(r=>{const iv=setInterval(()=>{if(state.cancel){clearInterval(iv);r(UNTIL_CANCEL)}},150);Promise.resolve(p).finally(()=>clearInterval(iv)).catch(()=>{})})])}
+const UNTIL_CANCEL={cancelled:true};
 let wakeLock=null;
 /* 분석 중 탭을 갔다 오면 화면 켜짐이 풀리므로 돌아왔을 때 다시 요청 */
 document.addEventListener("visibilitychange",async()=>{if(document.visibilityState==="visible"&&wakeLock&&wakeLock.released){try{wakeLock=await navigator.wakeLock.request("screen")}catch{}}});
 $("startScan").addEventListener("click",()=>scan());
-$("cancelScan").addEventListener("click",()=>{state.cancel=true});
+$("cancelScan").addEventListener("click",()=>{state.cancel=true;const b=$("cancelScan");b.disabled=true;b.textContent="멈추는 중… 지금까지 결과를 정리해요"});
 async function scan(){
   const sel=state.cands[state.sel];if(!sel)return;
   show("scan");state.cancel=false;state.saved=false;
+  {const b=$("cancelScan");b.disabled=false;b.textContent="분석 멈추고 지금까지 결과 보기"}
+  SCAN.on=true;SCAN.ai=false;SCAN.last=performance.now();clearInterval(SCAN.timer);
+  /* 20초 넘게 진행이 없으면(느린 인터넷·오래된 폰) 멈춘 게 아니라는 것과, 멈추고 결과를 볼 수 있다는 걸 알려 준다 */
+  SCAN.timer=setInterval(()=>{if(!SCAN.on||state.cancel)return;const idle=(performance.now()-SCAN.last)/1000;const n=$("scanSlow");if(!n)return;
+    if(idle>20){n.hidden=false;n.textContent=SCAN.ai&&!model?"AI를 받는 중이라 조금 오래 걸려요. 와이파이에서 더 빨라요. 기다리기 어려우면 아래 버튼으로 지금까지 결과를 볼 수 있어요.":"이 부분에서 시간이 오래 걸리고 있어요. 기다리기 어려우면 아래 버튼으로 지금까지 결과를 볼 수 있어요."}
+    else n.hidden=true},2000);
   try{wakeLock=await navigator.wakeLock?.request("screen")}catch{}
   const an=new Analyzer(state.mode,state.hand);state.an=an;state.O=null;state.audioErr=false;
   {/* 투구도 소리를 읽는다: 구속뿐 아니라 "공 받는 동작"을 가려내는 데 쓴다 */
@@ -1675,16 +1701,16 @@ async function scan(){
     const anchor={c:center(sel.box),h:sel.box[3]-sel.box[1]};
     for(let t=a,st=step;t<b-1e-3;t+=st){
       if(state.cancel)break;
-      t=await frameAt(t,st);if(t>=b)break;
+      {const r=await untilCancel(frameAt(t,st));if(r===UNTIL_CANCEL)break;t=r}if(t>=b)break;
       /* 3초(45장) 넘게 놓치면 마지막 위치 대신 처음 선택한 자리(타석·마운드)에서만 다시 찾는다 */
       const long=lost>LK,base=long?anchor:track;
       const size=clamp(base.h*2.4,96,Math.min(vid.videoWidth,vid.videoHeight)*1.2);
       /* 선수가 작게 찍히면(키가 화면의 15% 미만) AI 입력을 키워 관절을 더 또렷하게 본다 */
-      const cands=await detectCrop(base.c[0],base.c[1],size,base.h<.15*Math.max(vid.videoWidth,vid.videoHeight)?320:256);
+      let cands=await untilCancel(detectCrop(base.c[0],base.c[1],size,base.h<.15*Math.max(vid.videoWidth,vid.videoHeight)?320:256));if(cands===UNTIL_CANCEL)break;
       let p=pickSame(cands,base,ref,.45,long?.75:.5);
       if(!p){lost++;
         /* 놓쳤을 때: 마지막 위치나 처음 선택한 위치 근처에서, 옷 색이 같은 사람만 다시 잡는다. 확신이 없으면 그 구간은 건너뛴다 */
-        if(lost%LF===0){const all=await detectFull();p=(!long&&pickSame(all,track,ref,.5,.75))||pickSame(all,anchor,ref,.5,.75)}}
+        if(lost%LF===0){const all=await untilCancel(detectFull());if(all===UNTIL_CANCEL)break;p=(!long&&pickSame(all,track,ref,.5,.75))||pickSame(all,anchor,ref,.5,.75)}}
       if(window.__trk)window.__trk.push({t:+t.toFixed(2),p:p?[Math.round(center(p.box)[0]),Math.round(p.box[3]-p.box[1]),+(p._sim??-1).toFixed(3)]:null,
         others:cands.filter(c=>c!==p).map(c=>[Math.round(center(c.box)[0]),+(c._sim??(ref?histSim(ref.h,appearance(c)):-1)).toFixed(3)])});
       let res=null;
@@ -1698,7 +1724,7 @@ async function scan(){
         if(res&&res.m){q.views++;if(res.m.view==="oblique")q.oblique++}}
       if(an.rec||(res&&res.m&&Math.max(res.m.speed||0,(res.m.arm||0)*.85)>=CFG.speedStart*.5))denseUntil=t+.8;
       st=(!p||isHot(t)||t<denseUntil)?step:2*step;covered+=st;
-      done++;
+      done++;SCAN.last=performance.now();{const n=$("scanSlow");if(n&&!n.hidden)n.hidden=true}
       if(done%5===0||done===1){
         const s=drawFrame(can,640),ctx=can.getContext("2d");
         if(state.blur&&p)pixelateFaces(ctx,[p],s);
@@ -1711,6 +1737,7 @@ async function scan(){
     }
     an.flush();try{vid.pause();vid.playbackRate=1}catch{}
   }
+  SCAN.on=false;clearInterval(SCAN.timer);{const n=$("scanSlow");if(n)n.hidden=true}
   try{await wakeLock?.release()}catch{}wakeLock=null;
   state.tm.scan=performance.now();state.tm.seek=PERF.seek;state.tm.ai=PERF.ai;
   if(state.mode==="BATTING"&&an.swings.length&&!state.cancel)await makePhases(an);
@@ -3643,6 +3670,19 @@ function renderDrillList(){const box=$("drillList");if(!box)return;box.innerHTML
 renderDrillList();
 
 /* ===== 처음 쓰는 사람 안내 ===== */
+/* 안내 마지막 장: 아이 이름·나이·손. 지금 선택된 선수 정보를 채워 두고, 시작 버튼을 누를 때 저장한다 */
+function onbPlayerForm(){const cp=curPlayer(),f=el("div","onb-player");f.style.cssText="display:flex;flex-direction:column;gap:14px";
+  const nm=el("label","field");nm.append(el("span",null,"이름 (별명도 좋아요)"));const ni=el("input");ni.type="text";ni.id="onbName";ni.maxLength=20;ni.autocomplete="off";
+  ni.value=/^선수\d*$/.test(cp.name)?"":cp.name;ni.placeholder="예: 민준";nm.appendChild(ni);
+  const ag=el("label","field");ag.append(el("span",null,"나이"));const as=el("select");as.id="onbAge";
+  Object.keys(PS).forEach(k=>{const o=el("option",null,AGE_KR(k));o.value=k;if(k===cp.age)o.selected=true;as.appendChild(o)});ag.appendChild(as);
+  const hd=el("div","field");hd.append(el("span",null,"주로 쓰는 손"));const sg=el("div","seg");
+  [["R","오른손"],["L","왼손"]].forEach(([v,t])=>{const i=el("input");i.type="radio";i.name="onbHand";i.id="onbh-"+v;i.value=v;i.checked=cp.hand===v;const l=el("label",null,t);l.htmlFor=i.id;sg.append(i,l)});hd.appendChild(sg);
+  f.append(nm,ag,hd);return f}
+function onbSavePlayer(){const ni=$("onbName");if(!ni)return;
+  try{const cp=curPlayer(),h=document.querySelector("input[name=onbHand]:checked");
+    updatePlayer({name:(ni.value.trim()||cp.name).slice(0,20),age:$("onbAge").value,hand:h?h.value:cp.hand});
+    store.set("pb_settings",{...store.get("pb_settings",{}),hand:h?h.value:cp.hand});refreshCurrentView()}catch(e){console.error(e)}}
 function openOnboarding(){
   if($("onb"))return;
   const camSvg=`<svg viewBox="0 0 320 150" role="img" aria-label="위에서 본 촬영 배치: 선수 옆 4~6미터 거리에 삼각대에 고정한 폰"><rect x="6" y="6" width="308" height="138" rx="10" style="fill:var(--surface);stroke:var(--line)"/><circle cx="92" cy="78" r="14" style="fill:var(--accent)"/><text x="92" y="52" text-anchor="middle" font-size="12" style="fill:var(--ink)">선수</text><line x1="110" y1="78" x2="232" y2="78" style="stroke:var(--muted)" stroke-dasharray="4 4" stroke-width="1.6"/><text x="171" y="68" text-anchor="middle" font-size="12" style="fill:var(--muted)">4~6m · 옆에서</text><rect x="238" y="67" width="26" height="22" rx="5" style="fill:var(--ink)"/><circle cx="245" cy="78" r="4.5" style="fill:var(--surface)"/><text x="251" y="112" text-anchor="middle" font-size="12" style="fill:var(--ink)">폰 (삼각대)</text><text x="251" y="128" text-anchor="middle" font-size="11" style="fill:var(--muted)">허리 높이</text></svg>`;
@@ -3651,18 +3691,21 @@ function openOnboarding(){
     {t:"영상 한 편이면 충분해요",p:"사진첩의 투구·타격 영상을 고르면, 폰이 자세를 분석해서 관리가 필요한 자세 신호와 연습 포인트를 알려드려요.",
      h:`<div class="onb-steps"><div><b>1</b>${ico('<rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/>')}<span>영상 고르기</span></div><div><b>2</b>${ico('<circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-4 3-6.5 7-6.5s7 2.5 7 6.5"/>')}<span>선수 터치</span></div><div><b>3</b>${ico('<path d="M3 19h18"/><path d="M5 15l4-5 4 3 6-7"/>')}<span>결과 확인</span></div></div>`},
     {t:"이렇게 찍으면 정확해요",p:"촬영이 결과 정확도를 가장 크게 좌우해요.",h:`<div class="onb-fig">${camSvg}</div><ul class="onb-list"><li><b>삼각대에 고정</b>손으로 들면 각도가 틀어져요.</li><li><b>전신이 크게</b>화면 높이의 절반 이상, 머리부터 발끝까지요.</li><li><b>옆에서, 그물 없이</b>선수와 직각 방향이 가장 정확해요.</li></ul>`},
-    {t:"영상은 폰 밖으로 나가지 않아요",p:"분석은 모두 이 폰 안에서 이루어져요.",h:`<ul class="onb-list"><li><b>영상은 서버로 올라가지 않아요</b>AI가 폰 안에서 직접 분석해요.</li><li><b>기록도 이 폰에만 저장돼요</b>지우고 싶으면 앱에서 바로 지울 수 있어요.</li><li><b>참고용 지표예요</b>의료 진단이 아니며, 통증이 있으면 전문의와 상담하세요.</li></ul>`}];
+    {t:"영상은 폰 밖으로 나가지 않아요",p:"분석은 모두 이 폰 안에서 이루어져요.",h:`<ul class="onb-list"><li><b>영상은 서버로 올라가지 않아요</b>AI가 폰 안에서 직접 분석해요.</li><li><b>기록도 이 폰에만 저장돼요</b>지우고 싶으면 앱에서 바로 지울 수 있어요.</li><li><b>참고용 지표예요</b>의료 진단이 아니며, 통증이 있으면 전문의와 상담하세요.</li></ul>`},
+    /* 아이 정보: 나이에 따라 하루 투구 수 기준(Pitch Smart)과 구속 범위가 달라지고, 손 방향에 따라 분석이 달라져서 처음에 묻는다 */
+    {t:"우리 아이를 알려 주세요",p:"나이에 따라 하루 투구 수 기준이 달라져요. 나중에 '선수'에서 언제든 바꿀 수 있어요.",player:true}];
   let i=0;const o=el("div","onb");o.id="onb";o.setAttribute("role","dialog");o.setAttribute("aria-modal","true");o.setAttribute("aria-label","PlayBall AI 사용 안내");
   o.innerHTML=`<div class="onb-top"><span class="num" id="onbN"></span><button type="button" class="linkbtn" id="onbSkip">건너뛰기</button></div><div class="onb-body" id="onbBody"></div><div class="onb-dots" id="onbDots"></div><div class="onb-act" id="onbAct"></div>`;
   document.body.appendChild(o);
   const close=(then)=>{store.set("pb_onboarded",1);o.remove();if(then)then()};
   function render(){const s=SL[i],last=i===SL.length-1;$("onbN").textContent=`${i+1} / ${SL.length}`;$("onbSkip").hidden=last;
-    $("onbBody").innerHTML=`<h2 class="onb-t">${s.t}</h2><p class="muted">${s.p}</p>${s.h}`;
+    $("onbBody").innerHTML=`<h2 class="onb-t">${s.t}</h2><p class="muted">${s.p}</p>${s.h||""}`;
+    if(s.player)$("onbBody").appendChild(onbPlayerForm());
     $("onbDots").innerHTML=SL.map((_,k)=>`<i${k===i?' class="on"':""}></i>`).join("");
     const a=$("onbAct");a.innerHTML="";
     if(!last){const nx=el("button","btn primary big",i===0?"다음":"다음");nx.type="button";nx.addEventListener("click",()=>{i++;render()});a.appendChild(nx)}
-    else{const sm=el("button","btn primary big","▶ 샘플 영상으로 먼저 체험하기");sm.type="button";sm.addEventListener("click",()=>close(()=>{show("home");$("sampleBtn").click()}));
-      const my=el("button","btn big","내 영상으로 시작하기");my.type="button";my.addEventListener("click",()=>close(()=>show("home")));a.appendChild(sm);a.appendChild(my)}
+    else{const sm=el("button","btn primary big","▶ 샘플 영상으로 먼저 체험하기");sm.type="button";sm.addEventListener("click",()=>{onbSavePlayer();close(()=>{show("home");$("sampleBtn").click()})});
+      const my=el("button","btn big","내 영상으로 시작하기");my.type="button";my.addEventListener("click",()=>{onbSavePlayer();close(()=>show("home"))});a.appendChild(sm);a.appendChild(my)}
     if(i>0){const bk=el("button","linkbtn","← 이전");bk.type="button";bk.style.alignSelf="center";bk.addEventListener("click",()=>{i--;render()});a.appendChild(bk)}
     $("onbBody").scrollTop=0}
   $("onbSkip").addEventListener("click",()=>close(()=>show("home")));
