@@ -70,7 +70,7 @@
 </head>
 <body>
 <div id="splash" role="status" aria-live="polite">
-  <div class="sp-stage"><svg class="sp-ball" viewBox="-100 -100 200 200" aria-hidden="true"><circle r="92" fill="#fff"/><g class="sp-seam"><path d="M-52-74C-20-40-12-16-12 0S-20 40-52 74M52-74C20-40 12-16 12 0S20 40 52 74" fill="none" stroke="#C62F3B" stroke-width="6" stroke-linecap="round"/><g stroke="#C62F3B" stroke-width="4.5" stroke-linecap="round"><line x1="43.3" y1="-54.7" x2="30.7" y2="-58.5"/><line x1="30.2" y1="-35.4" x2="16.2" y2="-37.2"/><line x1="23.0" y1="-19.6" x2="7.8" y2="-18.7"/><line x1="20.2" y1="-7.2" x2="4.3" y2="-2.8"/><line x1="20.7" y1="5.0" x2="5.0" y2="13.8"/><line x1="24.8" y1="18.5" x2="10.0" y2="30.6"/><line x1="33.8" y1="35.4" x2="20.3" y2="50.0"/><line x1="49.2" y1="55.9" x2="37.0" y2="72.3"/><line x1="-43.3" y1="-54.7" x2="-30.7" y2="-58.5"/><line x1="-30.2" y1="-35.4" x2="-16.2" y2="-37.2"/><line x1="-23.0" y1="-19.6" x2="-7.8" y2="-18.7"/><line x1="-20.2" y1="-7.2" x2="-4.3" y2="-2.8"/><line x1="-20.7" y1="5.0" x2="-5.0" y2="13.8"/><line x1="-24.8" y1="18.5" x2="-10.0" y2="30.6"/><line x1="-33.8" y1="35.4" x2="-20.3" y2="50.0"/><line x1="-49.2" y1="55.9" x2="-37.0" y2="72.3"/></g></g></svg><div class="sp-shadow"></div></div>
+  <div class="sp-stage"><svg class="sp-ball" viewBox="-100 -100 200 200" aria-hidden="true"><circle r="92" fill="#fff"/><g class="sp-seam"><path d="M-52-74C-20-40-12-16-12 0S-20 40-52 74M52-74C20-40 12-16 12 0S20 40 52 74" fill="none" stroke="#1E3A8A" stroke-width="6" stroke-linecap="round"/><g stroke="#1E3A8A" stroke-width="4.5" stroke-linecap="round"><line x1="43.3" y1="-54.7" x2="30.7" y2="-58.5"/><line x1="30.2" y1="-35.4" x2="16.2" y2="-37.2"/><line x1="23.0" y1="-19.6" x2="7.8" y2="-18.7"/><line x1="20.2" y1="-7.2" x2="4.3" y2="-2.8"/><line x1="20.7" y1="5.0" x2="5.0" y2="13.8"/><line x1="24.8" y1="18.5" x2="10.0" y2="30.6"/><line x1="33.8" y1="35.4" x2="20.3" y2="50.0"/><line x1="49.2" y1="55.9" x2="37.0" y2="72.3"/><line x1="-43.3" y1="-54.7" x2="-30.7" y2="-58.5"/><line x1="-30.2" y1="-35.4" x2="-16.2" y2="-37.2"/><line x1="-23.0" y1="-19.6" x2="-7.8" y2="-18.7"/><line x1="-20.2" y1="-7.2" x2="-4.3" y2="-2.8"/><line x1="-20.7" y1="5.0" x2="-5.0" y2="13.8"/><line x1="-24.8" y1="18.5" x2="-10.0" y2="30.6"/><line x1="-33.8" y1="35.4" x2="-20.3" y2="50.0"/><line x1="-49.2" y1="55.9" x2="-37.0" y2="72.3"/></g></g></svg><div class="sp-shadow"></div></div>
   <h1 class="sp-title">PlayBall AI</h1>
   <div class="sp-sub">우리 아이 야구, 폰으로 바로 점검</div>
   <div class="sp-foot"><div class="sp-bar"><i></i></div><div class="sp-msg" id="spMsg">앱을 여는 중…</div><div class="sp-by">아빠와 아이가 함께 만든 야구 앱</div></div>
@@ -134,8 +134,8 @@
   --ink:#F1F5F9;
   --muted:#94A3B8;
   --line:rgba(255, 255, 255, 0.08);
-  --accent:#F04452;
-  --accent-grad:linear-gradient(135deg, #F45562 0%, #C82333 100%);
+  --brand:#93B4FF;--brand-ink:#0B111B;--brand-soft:rgba(147,180,255,.16);--accent:#93B4FF;
+  --accent-grad:#93B4FF;
   --accent-ink:#FFFFFF;
   --accent-soft:rgba(240, 68, 82, 0.16);
   --good:#34D399;
@@ -152,7 +152,7 @@
 }}
 :root[data-theme="dark"]{
   --bg:#0B111B; --surface:#131C2B; --sunk:#1C273A; --ink:#F1F5F9; --muted:#94A3B8; --line:rgba(255,255,255,0.08);
-  --accent:#F04452; --accent-grad:linear-gradient(135deg,#F45562 0%,#C82333 100%); --accent-ink:#FFFFFF; --accent-soft:rgba(240,68,82,0.16);
+  --brand:#93B4FF;--brand-ink:#0B111B;--brand-soft:rgba(147,180,255,.16);--accent:#93B4FF; --accent-grad:#93B4FF; --accent-ink:#FFFFFF; --accent-soft:rgba(240,68,82,0.16);
   --good:#34D399; --watch:#FBBF24; --alert:#F87171; --idle:#64748B; --stage:#04070C;
   --shadow-sm:0 4px 16px rgba(0,0,0,0.28); --shadow-md:0 12px 32px rgba(0,0,0,0.45); --shadow-accent:0 6px 20px rgba(240,68,82,0.32);
   --glass:#0B111B; --glass-bar:#131C2B; color-scheme:dark;
@@ -605,6 +605,95 @@ details.adv .switch{border-top:1px solid var(--line);padding-top:12px;margin-top
 .ptrow{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:.9rem}
 .ptrow:first-child{border-top:0}.ptrow i{width:12px;height:12px;border-radius:50%;display:inline-block}
 .ptrow .v{font-family:var(--f-num);font-size:1.15rem;font-weight:700}
+
+/* ===== 디자인 시스템 v2 (토큰 → 컴포넌트) =====
+   색: 브랜드=남색 하나. 상태=초록(양호)/주황(관찰)/빨강(가장 높은 단계·통증·오류)만.
+   반경: 주요 버튼 14 · 보조(작은 버튼·입력·탭) 10 · 칩 999 (카드 16)
+   선택 상태: 남색 테두리 + 연한 남색 배경 + 남색 글씨 (세그먼트·칩·탭·선수 모두 동일) */
+:root{
+  --brand:#1E3A8A; --brand-ink:#FFFFFF; --brand-soft:rgba(30,58,138,.09);
+  --accent:var(--brand); --accent-ink:var(--brand-ink); --accent-soft:var(--brand-soft); --accent-grad:var(--brand);
+  --good:#178A4C; --watch:#D97706; --alert:#DC2626; --idle:#94A3B8;
+  --good-soft:rgba(23,138,76,.12); --watch-soft:rgba(217,119,6,.13); --alert-soft:rgba(220,38,38,.12); --idle-soft:#E8EEF5;
+  --line2:rgba(15,23,42,.16);
+  --card:var(--surface); --card2:var(--sunk);
+  --r-main:14px; --r-sub:10px; --r-chip:999px; --r-card:16px;
+  --shadow-accent:none;
+}
+.btn{border-radius:var(--r-sub); background:var(--surface); border:1px solid var(--line2); box-shadow:none}
+.btn.primary,.btn.big{border-radius:var(--r-main)}
+.btn.primary{background:var(--brand); color:var(--brand-ink); border:1px solid var(--brand); box-shadow:none}
+.btn.big:not(.primary){background:var(--surface)}
+.btn:disabled{opacity:.45}
+.icon-btn,.del,.rtbtn{border-radius:var(--r-sub)}
+.rtbtn,.pchip,.chip,.pcedit{border-radius:var(--r-chip)}
+input[type=text],input[type=number],input[type=date],select,.copybox{border-radius:var(--r-sub)}
+.card,.entry-card,.hitem{border-radius:var(--r-card)}
+.card{box-shadow:none}
+.pav{background:var(--brand); color:var(--brand-ink)}
+.steps b{color:var(--brand)}
+#splash{background:var(--brand)}
+.tipbox{border-left-color:var(--brand)}
+.focus{border-left-color:var(--brand)}
+/* 선택 상태 하나로 */
+.seg,.rtabs,.armseg{background:var(--sunk); border-radius:var(--r-main); padding:4px; gap:4px}
+.seg label,.rtabs button,.armseg button{border:1.5px solid transparent; border-radius:var(--r-sub); box-shadow:none; transition:background .15s,border-color .15s,color .15s}
+.angtabs button,.armwhere button,.ptag button,.pcedit{border:1px solid var(--line2); background:var(--surface); color:var(--ink); border-radius:var(--r-chip)}
+.seg input:checked+label,.rtabs button[aria-selected=true],.armseg button[aria-pressed=true],
+.angtabs button[aria-pressed=true],.armwhere button[aria-pressed=true],.ptag button[aria-pressed=true],.pitem[aria-pressed=true]{
+  background:var(--brand-soft); border-color:var(--brand); color:var(--brand); font-weight:700; box-shadow:none}
+.pitem{border:1.5px solid var(--line); border-radius:var(--r-main)}
+.pitem[aria-pressed=true]{border-color:var(--brand)}
+#armSeg button[data-v="0"][aria-pressed=true]{color:var(--good)}#armSeg button[data-v="1"][aria-pressed=true]{color:var(--watch)}#armSeg button[data-v="2"][aria-pressed=true]{color:var(--alert)}
+.ptag button.sug{border-style:dashed;border-color:var(--brand)}
+.switch input:checked{background:var(--brand)}
+/* 경고 박스: 다른 카드와 같은 톤 */
+.rfps,#fpsTip{background:var(--bg)!important; color:var(--ink)!important; border:1px solid var(--line); border-radius:var(--r-sub); padding:10px 12px}
+.rfps .ic,#fpsTip .ic{color:var(--watch)}
+/* 아이콘 */
+.ic{display:inline-block; width:1.1em; height:1.1em; vertical-align:-.2em; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; flex:none}
+.ic.f{fill:currentColor; stroke:none}
+.btn .ic{width:1.15em; height:1.15em}
+.mchev{display:inline-flex}.mchev .ic{width:1em;height:1em}
+.ci{--ci:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12.5 4.5 4.5L19 7'/%3E%3C/svg%3E")}
+.checks li::before,.onb-list li::before{content:""; width:15px; height:15px; top:.25em; background:var(--good); -webkit-mask:var(--ck) center/contain no-repeat; mask:var(--ck) center/contain no-repeat}
+:root{--ck:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12.5 4.5 4.5L19 7'/%3E%3C/svg%3E"); --cv:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")}
+.coach .goods{padding-left:0}.coach .goods li{list-style:none; position:relative; padding-left:24px}
+.coach .goods li::before{content:""; position:absolute; left:0; top:.3em; width:15px; height:15px; background:var(--good); -webkit-mask:var(--ck) center/contain no-repeat; mask:var(--ck) center/contain no-repeat}
+.coach .alerts li{color:var(--ink); font-weight:500}.coach .alerts li::marker{color:var(--watch)}
+details.guide summary::after,details.adv>summary::after{content:""; width:20px; height:20px; background:var(--brand); -webkit-mask:var(--cv) center/contain no-repeat; mask:var(--cv) center/contain no-repeat; transition:transform .15s; flex:none}
+details.adv>summary::after{background:var(--muted)}
+details.guide summary{flex-direction:row; align-items:center; justify-content:space-between}
+details.guide[open] summary::after,details.adv[open]>summary::after{transform:rotate(180deg)}
+details.adv{border:1px solid var(--line); background:var(--surface); border-radius:var(--r-sub); padding:2px 14px}
+details.adv>summary{font-size:.92rem}
+/* 팔 상태 카드 아이콘 */
+.armhome .adot{width:38px; height:38px; display:grid; place-items:center; border-radius:50%; font-size:1.15rem}
+.armhome .adot .ic{width:1.1em;height:1.1em}
+/* 지표 타일: 숫자 베이스라인 정렬 */
+.stat{display:flex; flex-direction:column; justify-content:space-between; align-items:center; gap:6px; padding:12px 8px}
+.stat .k{margin:0; min-height:2.5em; display:flex; flex-direction:column; justify-content:flex-start; align-items:center; line-height:1.25}
+.stat .v{line-height:1; margin-top:auto; font-size:1.7rem}
+/* 상세 지표 표 */
+#rTable{table-layout:fixed}
+#rTable th:first-child,#rTable td:first-child{width:auto}
+#rTable td{padding:12px 0; vertical-align:middle}
+#rTable td:first-child{padding-right:8px; line-height:1.35}
+#rTable td:first-child .muted{white-space:normal; margin-top:2px}
+#rTable .vn{display:block; font-family:var(--f-body); font-size:.72rem; font-weight:500; color:var(--muted); margin-top:2px}
+#rTable td.v{width:96px; white-space:normal; word-break:keep-all; padding-left:4px; line-height:1.15; font-size:1rem}
+#rTable td.r{width:84px; white-space:nowrap; font-variant-numeric:tabular-nums}
+#rTable th:last-child,#rTable th:nth-last-child(2){text-align:right}
+#rTable td:last-child{width:84px}#rTable .gg{width:72px}#rTable td:first-child{position:relative; padding-right:22px}#rTable .mchev{position:absolute; right:4px; top:50%; transform:translateY(-50%)}#rTable .mrow.open .mchev{transform:translateY(-50%) rotate(180deg)}
+.mrow td:first-child{word-break:keep-all}
+/* 홈 */
+#v-home h1{font-size:1.7rem}
+#sampleBtn{margin-top:0!important}
+#v-home .cta-note{display:block; text-align:center; font-size:.8rem; margin-top:2px}
+/* 결과: 리포트 미리보기는 접어둠 */
+.report details.adv{margin:0}
+.report details.adv img{margin-top:10px}
+.relg+.relstats{margin-top:6px}
 </style>
 
 <div class="wrap">
@@ -630,7 +719,11 @@ details.adv .switch{border-top:1px solid var(--line);padding-top:12px;margin-top
       <div class="field"><span>분석 종류</span>
         <div class="seg"><input type="radio" name="mode" id="m-bat" value="BATTING" checked><label for="m-bat">타격</label><input type="radio" name="mode" id="m-pit" value="PITCHING"><label for="m-pit">투구·송구</label></div>
       </div>
-      <div class="field" id="distField" hidden><span>구속 추정 · 투구판에서 홈까지 거리</span>
+      <div class="field" hidden><span>주로 쓰는 손</span>
+        <div class="seg"><input type="radio" name="hand" id="h-r" value="R" checked><label for="h-r">오른손</label><input type="radio" name="hand" id="h-l" value="L"><label for="h-l">왼손</label></div>
+      </div>
+      <details class="adv" id="advBox"><summary>거리·고급 옵션 <span class="muted" style="font-weight:400;font-size:.8rem" id="advSum"></span></summary>
+      <div class="field" id="distField" hidden style="padding:10px 0 12px;border-bottom:1px solid var(--line)"><span>구속 추정 · 투구판에서 홈까지 거리</span>
         <select id="pDist"><option value="0">구속 추정 안 함</option>
           <option value="5">5m</option><option value="6">6m</option><option value="7">7m</option><option value="8">8m</option><option value="9">9m</option><option value="10">10m</option><option value="11">11m</option><option value="12">12m</option><option value="13">13m</option>
           <option value="14.02" selected>14.02m (46피트 · 리틀야구)</option><option value="15.24">15.24m (50피트)</option><option value="16.46">16.46m (54피트)</option><option value="18.44">18.44m (60.5피트 · 정식 규격)</option>
@@ -639,18 +732,14 @@ details.adv .switch{border-top:1px solid var(--line);padding-top:12px;margin-top
         <small class="err" id="distErr" hidden>거리를 4~20m 사이 숫자로 넣어주세요. 비워두면 구속을 재지 않아요.</small>
         <small class="muted" style="font-size:.8rem">공을 받는 사람 쪽에서 던지는 선수 전신이 보이게 찍으면, 공이 글러브에 들어가는 소리로 계산해요. 캐치볼이면 서로 던지고 받는 거리를 넣어주세요. 슬로모션은 피해주세요.</small>
       </div>
-      <div class="field" hidden><span>주로 쓰는 손</span>
-        <div class="seg"><input type="radio" name="hand" id="h-r" value="R" checked><label for="h-r">오른손</label><input type="radio" name="hand" id="h-l" value="L"><label for="h-l">왼손</label></div>
-      </div>
-      <details class="adv"><summary>고급 분석 옵션 <span class="muted" style="font-weight:400;font-size:.8rem" id="advSum"></span></summary>
       <label class="switch" id="ballField"><span><b>공을 칠 때만 분석</b><br><span class="muted" style="font-size:.84rem">타격음이나 미트 소리가 없는 연습 스윙은 빼요. 티배팅처럼 공 소리가 없는 영상이면 꺼주세요</span></span><input type="checkbox" id="ballOnly" checked></label>
       <label class="switch"><span><b>빠른 분석</b><br><span class="muted" style="font-size:.84rem">분석 장면 수를 줄여 시간이 30% 정도 줄어요. 대신 동작 1~2개의 판정이 일반 분석과 다르게 나올 수 있어요. 정확한 점검이 필요할 땐 꺼주세요</span></span><input type="checkbox" id="fast"></label>
       <label class="switch"><span><b>얼굴 가리기</b><br><span class="muted" style="font-size:.84rem">리포트를 공유할 때 아이들 얼굴을 모자이크해요</span></span><input type="checkbox" id="blur" checked></label>
       </details>
       <input type="file" id="file" accept="video/*" class="vh">
       <label for="file" class="btn primary big" id="pickBtn">사진첩에서 영상 고르기</label>
-      <button type="button" class="btn big" id="sampleBtn" style="margin-top:8px">▶ 샘플 영상으로 체험하기</button>
-      <small class="muted" style="display:block;text-align:center;font-size:.8rem;margin-top:6px">영상이 없어도 실내 투구 영상(45초, 얼굴 가림)으로 바로 분석해 볼 수 있어요</small>
+      <button type="button" class="btn big" id="sampleBtn">▶ 샘플 영상으로 체험하기</button>
+      <small class="muted cta-note">영상이 없어도 실내 투구 영상(45초, 얼굴 가림)으로 바로 분석해 볼 수 있어요</small>
       <p class="err" id="homeErr" hidden></p>
     </form>
     <button type="button" class="card homesum armhome" id="armHome" hidden style="margin-top:10px"></button>
@@ -718,12 +807,12 @@ details.adv .switch{border-top:1px solid var(--line);padding-top:12px;margin-top
     <p class="hint" id="relMsg" data-rt="sum" hidden>릴리스 장면을 충분히 찾지 못했어요</p>
     <div class="card" id="relCard" data-rt="sum" hidden>
       <h3>릴리스 포인트 일관성 <span class="muted" id="relN" style="font-weight:400"></span></h3>
-      <p class="muted" style="margin:0 0 8px;font-size:.82rem">공을 놓는 순간 던지는 손목이 몸 기준 어디에 있었는지 보여줘요. 점이 모여 있을수록 일정해요. 구속·회전수 같은 공 데이터는 추정하지 않아요.</p>
+      <p class="muted" style="margin:0;font-size:.82rem">공을 놓는 순간 손목 위치예요. 점이 모여 있을수록 일정해요.</p>
       <div id="relGraph" class="relg"></div>
       <div class="relstats num" id="relStats"></div>
       <p class="relread" id="relRead"></p>
       <figure id="relPhoto" class="relphoto" hidden><img alt=""><figcaption></figcaption></figure>
-      <p class="disc">점을 누르면 그 동작의 릴리스 장면 사진이 나와요. 십자(+)는 평균 위치, 파란 점이 각 동작, 빨간 점은 평균에서 가장 먼 동작이에요. 판정 기준은 임시값이라 참고용이에요.</p>
+      <p class="disc">점을 누르면 릴리스 장면 사진이 나와요. 십자(+)는 평균이고, 눈금은 점이 모인 범위에 맞춰 확대돼요. 구속·회전수는 추정하지 않아요. 기준은 임시값이라 참고용이에요.</p>
     </div>
 
     <div class="card" id="speedCard" data-rt="sum" hidden>
@@ -764,7 +853,7 @@ details.adv .switch{border-top:1px solid var(--line);padding-top:12px;margin-top
       <h3>권장 범위와 비교</h3>
       <p class="muted" style="margin:-6px 0 0;font-size:.82rem">초록 띠가 권장 범위, 큰 동그라미가 내 중앙값, 작은 점이 각 동작이에요.</p>
       <div id="cmpList"></div>
-      <p class="muted" id="cmpPro" hidden style="font-size:.76rem;margin:0"><span style="display:inline-block;width:18px;height:3px;border-radius:2px;background:var(--accent);vertical-align:middle;margin-right:6px"></span>빨간 선은 프로 투수 연구의 보폭 평균(키의 약 78~86%)이에요. 몸이 자라는 중인 아이가 같은 값을 억지로 맞출 필요는 없어요.</p>
+      <p class="muted" id="cmpPro" hidden style="font-size:.76rem;margin:0"><span style="display:inline-block;width:18px;height:3px;border-radius:2px;background:var(--accent);vertical-align:middle;margin-right:6px"></span>위쪽 남색 선은 프로 투수 연구의 보폭 평균(키의 약 78~86%)이에요. 몸이 자라는 중인 아이가 같은 값을 억지로 맞출 필요는 없어요.</p>
     </div>
 
     <div class="card" data-rt="clips">
@@ -793,7 +882,7 @@ details.adv .switch{border-top:1px solid var(--line);padding-top:12px;margin-top
 
     <div class="card report" data-rt="sum">
       <h3>리포트 공유</h3>
-      <img id="rImg" alt="분석 리포트 요약 이미지">
+      <details class="adv" id="rImgBox"><summary>공유 이미지 미리보기</summary><img id="rImg" alt="분석 리포트 요약 이미지"></details>
       <div class="share">
         <button class="btn primary big" id="savePdf">전체 리포트 PDF로 공유</button>
         <div class="actions"><button class="btn" id="saveImg">요약 이미지 저장</button><button class="btn" id="copyText">카톡용 요약 글 복사</button></div>
@@ -1235,7 +1324,7 @@ function setRTab(t){const r=$("v-result");r.dataset.rtab=t;document.querySelecto
 document.querySelectorAll("#rTabs button").forEach(b=>b.addEventListener("click",()=>{setRTab(b.dataset.t);window.scrollTo(0,$("rTabs").offsetTop-8)}));
 function renderHomeSum(){try{renderArmHome()}catch{}const el=$("homeSum");if(!el)return;let pid=null;try{pid=curPlayer().id}catch{}const l=(typeof sessions==="function"&&pid)?sessions(pid).filter(x=>x.avg!=null).sort((a,b)=>(a.ts||0)-(b.ts||0)):[];
   if(!l.length){el.hidden=true;return}const r=l[l.length-1],k=levelOf(r.avg)[1];
-  {const sb=$("sampleBtn");if(sb)sb.className="samplelink"}
+  {const sb=$("sampleBtn");if(sb)sb.className="btn big"}
   el.setAttribute("role","button");el.tabIndex=0;el.onclick=()=>show("history");el.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();show("history")}};
   el.hidden=false;el.innerHTML=`<div class="hv num" style="color:var(--${k})">${Math.round(r.avg)}%</div><div style="min-width:0"><b>최근 분석 · ${r.lv||""}</b><div class="muted" style="font-size:.84rem">${fmtDate(r.ts)} · ${fmtTime(r.ts)} · ${r.mode==="BATTING"?"타격":"투구·송구"} · 부하 지수</div></div>`}
 function show(view){try{$("pchip").disabled=view==="scan"}catch{}for(const v of["home","pick","scan","result","log","history","guide"]){const e=$("v-"+v);e.hidden=v!==view;e.inert=v!==view}setTab(view);window.scrollTo(0,0);if(view==="home")try{renderHomeSum();syncHome()}catch{}}
@@ -1810,7 +1899,8 @@ function renderResult(complete){
   state.rows=rows;
   $("rTable").innerHTML=`<tr><th>지표</th><th style="text-align:right">측정값</th><th style="text-align:right">상태</th></tr>`+
     rows.map(([l,v,r,sv,mk])=>`<tr${mk&&v!=null?` class="mrow" data-k="${mk}"`:""}><td>${l}${mk&&v!=null?` <span class="mchev" aria-hidden="true">▾</span>`:""}<div class="muted" style="font-size:.74rem">권장 ${r}</div></td><td class="v">${v??'<span class="muted">측정 불가</span>'}</td><td style="text-align:right;width:96px">${v==null?"":gauge(sv)+(sv==null?"":`<div style="font-size:.72rem;font-weight:700;text-align:right;margin-top:3px;color:var(--${svKey(sv)})">${svWord(sv)}</div>`)}</td></tr>`).join("")+
-    `<tr><td colspan="3" class="muted" style="font-size:.74rem;border-top:0;padding-top:4px"><span class="gg" style="display:inline-block;width:46px;vertical-align:middle;margin:0 4px 0 0"></span>왼쪽 초록일수록 권장 범위 안이에요 (초록 좋음 · 노랑 관찰 · 빨강 주의)</td></tr>`;
+    `<tr><td colspan="3" class="muted" style="font-size:.74rem;border-top:0;padding-top:4px"><span class="gg" style="display:inline-block;width:46px;vertical-align:middle;margin:0 4px 0 0"></span>왼쪽 초록일수록 권장 범위 안이에요 (초록 좋음 · 주황 관찰 · 빨강 주의)</td></tr>`;
+  $("rTable").querySelectorAll("td.v").forEach(td=>{td.innerHTML=td.innerHTML.replace(/\s*(\(\d+회 중 \d+회\))/,'<small class="vn">$1</small>')});   /* 표시만: "(5회 중 1회)"를 아랫줄 작은 글씨로 */
   $("rTable").querySelectorAll("tr.mrow").forEach(tr=>{tr.tabIndex=0;tr.setAttribute("role","button");tr.setAttribute("aria-expanded","false");tr.onclick=()=>toggleMetDet(tr);tr.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();toggleMetDet(tr)}}});
 
   const g=$("rSwings");g.innerHTML="";
@@ -1851,7 +1941,7 @@ function makeReport(S,complete){
   const y0=490+90+state.rows.length*62+30,y1=y0+450,H=Math.max(1500,y1+100+need+140);
   const c=document.createElement("canvas");c.width=W;c.height=H;const x=c.getContext("2d");
   const F='"Apple SD Gothic Neo","Noto Sans KR","Noto Sans CJK KR","Malgun Gothic",sans-serif',FD='"Apple SD Gothic Neo","Noto Sans KR","Noto Sans CJK KR","Malgun Gothic",sans-serif',FM='ui-monospace,Menlo,"Roboto Mono",monospace';
-  const P={bg:"#F4F6F8",card:"#FFFFFF",ink:"#142033",mut:"#5A6678",line:"#D3DAE3",acc:"#C62F3B",good:"#1E8A55",watch:"#B97E06",alert:"#D2552A",idle:"#8A94A3"};
+  const P={bg:"#F4F6F8",card:"#FFFFFF",ink:"#142033",mut:"#5A6678",line:"#D3DAE3",acc:"#1E3A8A",good:"#178A4C",watch:"#D97706",alert:"#DC2626",idle:"#8A94A3"};
   const lc=k=>P[k]||P.idle;
   x.fillStyle=P.bg;x.fillRect(0,0,W,H);
   const card=(y,h)=>{x.fillStyle=P.card;x.beginPath();x.roundRect(48,y,W-96,h,22);x.fill();x.strokeStyle=P.line;x.lineWidth=2;x.stroke()};
@@ -1904,7 +1994,7 @@ function pdfGauge(x,X,Y,W,sv){
   x.fillStyle="#1E8A55";x.fillRect(X,Y,W*.25,H);x.fillStyle="#E0A526";x.fillRect(X+W*.25,Y,W*.25,H);x.fillStyle="#D2552A";x.fillRect(X+W*.5,Y,W*.5,H);x.restore();
   const p=X+W*svPos(sv);   /* 권장 범위 안=초록, 조금이라도 벗어나면 노랑부터 */x.fillStyle="#fff";x.strokeStyle="#142033";x.lineWidth=4;x.beginPath();x.arc(p,Y+H/2,11,0,7);x.fill();x.stroke()}
 /* ===== 리포트 공유 (PDF / 이미지 / 요약 글) ===== */
-const RP={bg:"#F4F6F8",card:"#FFFFFF",ink:"#142033",mut:"#5A6678",line:"#D3DAE3",acc:"#C62F3B",good:"#1E8A55",watch:"#B97E06",alert:"#D2552A",idle:"#8A94A3"};
+const RP={bg:"#F4F6F8",card:"#FFFFFF",ink:"#142033",mut:"#5A6678",line:"#D3DAE3",acc:"#1E3A8A",good:"#178A4C",watch:"#D97706",alert:"#DC2626",idle:"#8A94A3"};
 const RF='"Apple SD Gothic Neo","Noto Sans KR","Noto Sans CJK KR","Malgun Gothic",sans-serif',RFD='"Apple SD Gothic Neo","Noto Sans KR","Noto Sans CJK KR","Malgun Gothic",sans-serif',RFM='ui-monospace,Menlo,"Roboto Mono",monospace';
 const modeKr=()=>state.mode==="BATTING"?"타격":"투구·송구";
 function pageBase(title,sub){
@@ -2141,8 +2231,8 @@ document.querySelectorAll("#armWhere button").forEach(b=>b.addEventListener("cli
   const w=new Set(cur.w||[]);w.has(b.dataset.w)?w.delete(b.dataset.w):w.add(b.dataset.w);armSet(day,{v:cur.v,w:[...w]});renderArm()}));
 document.querySelectorAll("#rtSeg button").forEach(b=>b.addEventListener("click",()=>{rtTab=b.dataset.r;renderRoutine()}));
 function renderArmHome(){const el=$("armHome");if(!el)return;const r=armAll()[dstr(new Date())];el.hidden=false;
-  el.innerHTML=r?`<div class="adot" style="background:var(--${ARM_MSG[r.v].k})"></div><div style="min-width:0"><b>오늘 팔 상태: ${ARM_MSG[r.v].n}</b><div class="muted" style="font-size:.84rem">${ARM_MSG[r.v].t}</div></div>`
-    :`<div class="adot" style="background:var(--idle)"></div><div style="min-width:0"><b>오늘 팔 상태를 기록해 보세요</b><div class="muted" style="font-size:.84rem">10초면 돼요 · 워밍업·쿨다운 루틴도 있어요</div></div>`;
+  el.innerHTML=r?`<div class="adot" style="background:var(--${ARM_MSG[r.v].k}-soft);color:var(--${ARM_MSG[r.v].k})">${r.v===0?"✓":r.v===1?"⚠":"✕"}</div><div style="min-width:0"><b>오늘 팔 상태: ${ARM_MSG[r.v].n}</b><div class="muted" style="font-size:.84rem">${ARM_MSG[r.v].t}</div></div>`
+    :`<div class="adot" style="background:var(--idle-soft);color:var(--muted)">＋</div><div style="min-width:0"><b>오늘 팔 상태를 기록해 보세요</b><div class="muted" style="font-size:.84rem">10초면 돼요 · 워밍업·쿨다운 루틴도 있어요</div></div>`;
   el.onclick=()=>{renderLog();show("log")}}
 function renderLog(){
   try{renderArm()}catch(e){console.error(e)}
@@ -2432,11 +2522,16 @@ function relStats(p){
   return{n,mx,my,sx,sy,far,lv,word:["릴리스가 일정해요","릴리스 위치가 조금씩 달라요","릴리스 위치가 투구마다 달라요"][lv],key:["good","watch","alert"][lv]}
 }
 /* 세로 직사각형 그래프: 가로=몸통 중심선 기준 좌우(±0.4키), 세로=발끝(0)~머리 꼭대기(1) 높이 */
-function relGraph(p,st,o){o=o||{};const W=240,H=300,X0=-.4,X1=.4,Y0=.35,Y1=1.35,X=v=>(v-X0)/(X1-X0)*W,Y=v=>(Y1-v)/(Y1-Y0)*H,cl=(v,a,b)=>Math.max(a,Math.min(b,v));
+function relGraph(p,st,o){o=o||{};const W=240,H=300,cl=(v,a,b)=>Math.max(a,Math.min(b,v));
+  /* 축 범위는 데이터가 몰린 쪽에 맞춘다 (최소 ±6%, 최대 원래 범위) */
+  const dev=Math.max(.001,...p.map(b=>Math.max(Math.abs(b.x-st.mx),Math.abs(b.y-st.my)/1.25))),hx=cl(dev*2.1,.06,.4),hy=hx*H/W,X0=st.mx-hx,X1=st.mx+hx,Y0=st.my-hy,Y1=st.my+hy,X=v=>(v-X0)/(X1-X0)*W,Y=v=>(Y1-v)/(Y1-Y0)*H;
   let g=`<rect x="0" y="0" width="${W}" height="${H}" rx="12" fill="var(--sunk)" stroke="var(--line)"/>`;
-  g+=`<line x1="${X(0)}" x2="${X(0)}" y1="6" y2="${H-6}" stroke="var(--line)" stroke-dasharray="4 4"/>`;
-  [[1,"머리 높이"],[.5,"키의 50%"]].forEach(([v,t])=>{g+=`<line x1="0" x2="${W}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)" stroke-dasharray="4 4"/><text x="6" y="${Y(v)-4}" font-size="9" fill="var(--muted)">${t}</text>`});
-  g+=`<text x="${X(0)+4}" y="${H-8}" font-size="9" fill="var(--muted)">몸통 중심선</text><text x="${W-6}" y="${H-8}" text-anchor="end" font-size="9" fill="var(--muted)">+ 진행 방향</text>`;
+  /* 눈금선: 범위 안에 있는 기준선(몸통 중심선·머리 높이·키의 50%)만 그리고, 없으면 10% 간격 눈금 */
+  const gl=[];if(0>X0&&0<X1)gl.push(`<line x1="${X(0)}" x2="${X(0)}" y1="6" y2="${H-6}" stroke="var(--line2)" stroke-dasharray="4 4"/><text x="${X(0)+4}" y="${H-8}" font-size="9" fill="var(--muted)">몸통 중심선</text>`);
+  [[1,"머리 높이"],[.5,"키의 50%"]].forEach(([v,t])=>{if(v>Y0&&v<Y1)gl.push(`<line x1="0" x2="${W}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line2)" stroke-dasharray="4 4"/><text x="6" y="${Y(v)-4}" font-size="9" fill="var(--muted)">${t}</text>`)});
+  const stp=hx>.2?.1:hx>.1?.05:.02;for(let v=Math.ceil(Y0/stp)*stp;v<Y1;v+=stp){if(Math.abs(v-1)<.001||Math.abs(v-.5)<.001)continue;gl.push(`<line x1="0" x2="${W}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/>`)}
+  for(let v=Math.ceil(X0/stp)*stp;v<X1;v+=stp){if(Math.abs(v)<.001)continue;gl.push(`<line x1="${X(v)}" x2="${X(v)}" y1="0" y2="${H}" stroke="var(--line)"/>`)}
+  g+=gl.join("")+`<text x="${W-6}" y="14" text-anchor="end" font-size="9" fill="var(--muted)">눈금 ${Math.round(stp*100)}% (키 대비)</text><text x="${W-6}" y="${H-8}" text-anchor="end" font-size="9" fill="var(--muted)">+ 진행 방향</text>`;
   const mxp=X(cl(st.mx,X0,X1)),myp=Y(cl(st.my,Y0,Y1));
   const P=p.map(b=>[X(cl(b.x,X0,X1)),Y(cl(b.y,Y0,Y1))]),OFF=[[15,-9],[15,13],[-15,-9],[-15,13],[0,-19],[0,24],[24,2],[-24,2]],LP=[];
   /* 번호는 점 옆에 둔다. 점·이미 놓은 번호와 가장 멀리 떨어진 방향을 고른다 (점이 겹쳐도 읽히게) */
@@ -2445,10 +2540,10 @@ function relGraph(p,st,o){o=o||{};const W=240,H=300,X0=-.4,X1=.4,Y0=.35,Y1=1.35,
       if(m>bs){bs=m;best=[dx,dy]}}
     LP.push([cx+best[0],cy+best[1]]);return best});
   p.forEach((b,i)=>{const[cx,cy]=P[i],far=i===st.far&&p.length>=3,sel=o.sel===i;
-    g+=`<g class="rdot" data-i="${i}" ${o.tap?`tabindex="0" role="button" aria-label="동작 ${b.n} 릴리스 장면 보기" style="cursor:pointer"`:""}><circle cx="${cx}" cy="${cy}" r="16" fill="transparent"/>${sel?`<circle cx="${cx}" cy="${cy}" r="12" fill="none" stroke="var(--ink)" stroke-width="2"/>`:""}<circle cx="${cx}" cy="${cy}" r="7.5" fill="${far?"var(--alert)":"#3B82F6"}" stroke="#fff" stroke-width="1.5"/></g>`});
+    g+=`<g class="rdot" data-i="${i}" ${o.tap?`tabindex="0" role="button" aria-label="동작 ${b.n} 릴리스 장면 보기" style="cursor:pointer"`:""}><circle cx="${cx}" cy="${cy}" r="16" fill="transparent"/>${sel?`<circle cx="${cx}" cy="${cy}" r="12" fill="none" stroke="var(--ink)" stroke-width="2"/>`:""}<circle cx="${cx}" cy="${cy}" r="7.5" fill="${far?"var(--watch)":"var(--brand)"}" stroke="#fff" stroke-width="1.5"/></g>`});
   /* 평균 십자는 점 위에 가늘게, 번호는 맨 위에 */
   g+=`<g stroke="#fff" stroke-width="4.5" opacity=".9"><line x1="${mxp-10}" x2="${mxp+10}" y1="${myp}" y2="${myp}"/><line x1="${mxp}" x2="${mxp}" y1="${myp-10}" y2="${myp+10}"/></g><g stroke="var(--ink)" stroke-width="2"><line x1="${mxp-10}" x2="${mxp+10}" y1="${myp}" y2="${myp}"/><line x1="${mxp}" x2="${mxp}" y1="${myp-10}" y2="${myp+10}"/></g>`;
-  p.forEach((b,i)=>{const far=i===st.far&&p.length>=3;g+=`<text x="${(LP[i][0]).toFixed(1)}" y="${(LP[i][1]+4.5).toFixed(1)}" text-anchor="middle" font-size="13" font-weight="800" fill="${far?"var(--alert)":"var(--ink)"}" stroke="#fff" stroke-width="3.5" paint-order="stroke" pointer-events="none">${b.n}</text>`});
+  p.forEach((b,i)=>{const far=i===st.far&&p.length>=3;g+=`<text x="${(LP[i][0]).toFixed(1)}" y="${(LP[i][1]+4.5).toFixed(1)}" text-anchor="middle" font-size="13" font-weight="800" fill="${far?"var(--watch)":"var(--ink)"}" stroke="#fff" stroke-width="3.5" paint-order="stroke" pointer-events="none">${b.n}</text>`});
   return`<svg class="relsvg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${o.aria||"릴리스 포인트 그래프"}">${g}</svg>`}
 const relStatHTML=st=>`<span>높이 흔들림 ±${Math.round(st.sy)}%</span><span>좌우 흔들림 ±${Math.round(st.sx)}%</span>`;
 function renderRelease(an){
@@ -3674,5 +3769,44 @@ $("onbAgain")&&$("onbAgain").addEventListener("click",()=>openOnboarding());
 
 </script>
 
+<script>
+/* ===== 선 아이콘: 텍스트 기호·이모지를 SVG 선 아이콘으로 바꿔 그린다 (표시만, 데이터·로직 무관) ===== */
+(function(){
+  const D={play:'<path d="M8 5.5v13l11-6.5z"/>',down:'<path d="m6 9 6 6 6-6"/>',up:'<path d="m6 15 6-6 6 6"/>',left:'<path d="m15 6-6 6 6 6"/>',right:'<path d="m9 6 6 6-6 6"/>',
+    bulb:'<path d="M9.5 18h5M10.5 21h3M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3z"/>',
+    star:'<path d="m12 3.6 2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.8 1-5.8-4.3-4.1 5.9-.9z"/>',
+    mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/>',
+    warn:'<path d="M12 4 3 19.5h18z"/><path d="M12 10v4.2M12 16.9v.1"/>',rec:'<circle cx="12" cy="12" r="5.5"/>',pause:'<path d="M9 6v12M15 6v12"/>',
+    check:'<path d="m5 12.5 4.5 4.5L19 7"/>',stop:'<rect x="6.5" y="6.5" width="11" height="11" rx="2"/>',x:'<path d="M6 6l12 12M18 6 6 18"/>',
+    dl:'<path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/>',arrl:'<path d="M19 12H5m6-6-6 6 6 6"/>',arrr:'<path d="M5 12h14m-6-6 6 6-6 6"/>',
+    edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/>',plus:'<path d="M12 5v14M5 12h14"/>',towel:'<path d="M5 6h14v12H5zM5 10h14"/>',ball:'<circle cx="12" cy="12" r="8.5"/><path d="M7 5.5c2 2.5 2 10.5 0 13M17 5.5c-2 2.5-2 10.5 0 13"/>'};
+  const M={"▶":"play","▾":"down","▴":"up","◀":"left","✓":"check","🎙":"mic","💡":"bulb","★":"star","⚠":"warn","●":"rec","■":"stop","✕":"x","⬇":"dl","✎":"edit","＋":"plus","🧻":"towel","⚾":"ball","❚❚":"pause"};
+  const DROP=/[👍👏]\s?/gu, RE=/(❚❚|[▶▾▴◀✓🎙💡★⚠●■✕⬇✎＋🧻⚾])/u;
+  const svg=n=>`<svg class="ic${n==="rec"?" f":""}" viewBox="0 0 24 24" aria-hidden="true">${D[n]}</svg>`;
+  function conv(t){
+    let v=t.nodeValue;if(!v)return;
+    const solo=v.trim();
+    if(solo==="→"||solo==="←"){const sp=document.createElement("span");sp.innerHTML=svg(solo==="→"?"arrr":"arrl");t.replaceWith(sp.firstChild);return}
+    if(DROP.test(v)){DROP.lastIndex=0;v=v.replace(DROP,"").replace(/\s+$/,"")}
+    DROP.lastIndex=0;
+    if(!RE.test(v)){if(v!==t.nodeValue)t.nodeValue=v;return}
+    const par=t.parentNode,step=par&&par.closest&&par.closest("[aria-label*='프레임']");
+    const frag=document.createDocumentFragment();
+    v.split(RE).forEach(part=>{if(!part)return;const k=M[part];
+      if(!k){frag.appendChild(document.createTextNode(part));return}
+      const sp=document.createElement("span");sp.innerHTML=svg(step&&part==="▶"?"right":k);frag.appendChild(sp.firstChild);
+      /* 기호 뒤 공백은 한 칸 유지 */});
+    t.replaceWith(frag);
+  }
+  function walk(r){
+    if(r.nodeType===3){if(r.parentNode&&!/^(SCRIPT|STYLE|TEXTAREA|OPTION|TITLE)$/.test(r.parentNode.nodeName))conv(r);return}
+    if(r.nodeType!==1||/^(SCRIPT|STYLE|TEXTAREA|SVG|svg)$/.test(r.nodeName))return;
+    const w=document.createTreeWalker(r,NodeFilter.SHOW_TEXT),L=[];let n;while(n=w.nextNode()){if(/[▶▾▴◀✓🎙💡★⚠●■✕⬇✎＋🧻⚾❚👍👏]|^\s*[→←]\s*$/u.test(n.nodeValue)&&!/^(SCRIPT|STYLE|TEXTAREA|OPTION|TITLE)$/.test(n.parentNode.nodeName))L.push(n)}
+    L.forEach(conv);
+  }
+  const start=()=>{walk(document.body);new MutationObserver(ms=>{ms.forEach(m=>{if(m.type==="characterData")walk(m.target);else m.addedNodes.forEach(walk)})}).observe(document.body,{childList:true,subtree:true,characterData:true})};
+  if(document.body)start();else document.addEventListener("DOMContentLoaded",start);
+})();
+</script>
 </body>
 </html>
