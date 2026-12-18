@@ -466,7 +466,7 @@ details.guide svg{width:100%; height:auto; max-width:100%; background:var(--bg);
 .focus ol{margin:0; padding-left:20px; display:flex; flex-direction:column; gap:4px; font-size:.9rem}
 .focus .goal{font-family:var(--f-mono); font-size:.84rem; color:var(--ink); font-weight:600}
 .coach .alerts li{color:var(--alert); font-weight:500}
-.coach .goods li::marker{content:"✓  "; color:var(--good)}
+.coach .goods li::marker{content:""}
 .splist{display:flex; flex-wrap:wrap; gap:6px}
 .splist span{font-family:var(--f-num); font-size:1.05rem; font-variant-numeric:tabular-nums; background:var(--bg); border:1px solid var(--line); border-radius:10px; padding:4px 10px}
 .splist span b{font-weight:800}
@@ -3595,7 +3595,7 @@ function coaching(S,an,mode,hist){
     else goal=`다음 목표: ${it.name} ${it.fmt(it.good)} 이상`;
     const few=it.k==="stride"&&top.vals.length<Math.ceil(sw.length/2);
     out.focus={grade:[gw,gk],k:it.k,title:few?"보폭 확인이 필요해요":it.title,why:few?`보폭이 키 대비 ${Math.round(v)}%로 짧게 측정됐어요. 다만 동작 ${sw.length}회 중 ${top.vals.length}회에서만 쟀어요. 옆에서 던지는 방향과 직각으로 다시 찍어 앞발 착지가 잡히는지 먼저 확인해 보세요.`:it.why(v),drills:few?["던지는 방향과 직각(옆)에서 전신이 나오게 다시 찍어 보세요.",...it.drills.slice(0,1)]:it.drills,goal,trend:trend(it.k,v,it)};
-    const nx=ranked[1];if(nx&&nx.g>0)out.next=`${nx.it.name} ${nx.it.fmt(nx.v)}(${svWord(nx.sv)}) → ${nx.it.title}`;
+    const nx=ranked[1];if(nx&&nx.g>0)out.nextK=nx.it.k,out.next=`${nx.it.name} ${nx.it.fmt(nx.v)}(${svWord(nx.sv)}) → ${nx.it.title}`;
   }else if(cons&&cons.r>1){
     out.focus={k:"consist",title:mode==="BATTING"?"매번 같은 자세로 스윙하기":"매번 같은 자세로 던지기",why:`${each} ${cons.name} 차이가 커요 (표준편차 ${cons.it.fmt(cons.d)}). 자세가 들쭉날쭉하면 결과도 들쭉날쭉해져요.`,
       drills:mode==="BATTING"?["스탠스 폭과 그립 높이를 정하고, 매 스윙 전 같은 준비 동작(루틴)을 반복하세요.","천천히 10번 연속 같은 스윙을 한 뒤 속도를 조금씩 올려보세요."]
@@ -3609,7 +3609,8 @@ function coaching(S,an,mode,hist){
   if(!res.length&&sw.length)out.note="이 촬영 각도에서는 코칭 지표를 잴 수 없었어요. 앞이나 옆에서 전신이 보이게 찍어주세요.";
   else if(sw.length&&sw.length<3)out.note=`동작이 ${sw.length}번이라 참고용이에요. ${CFG.minSwings}번 이상 찍으면 ${each} 얼마나 일정한지도 알려드려요.`;
   /* '오늘은 이것만'(1순위)에 나오는 항목은 아래 '주의가 필요한 점'에서 뺀다 */
-  if(out.focus&&out.focus.grade)out.alerts=alerts.filter((_,i)=>alertK[i]!==out.focus.k);
+  /* '오늘은 이것만'(1순위)과 '그다음 다듬을 점'에 나오는 항목은 아래 '주의가 필요한 점'에서 뺀다 */
+  {const drop=new Set([out.focus&&out.focus.grade?out.focus.k:null,out.nextK||null]);out.alerts=alerts.filter((_,i)=>!drop.has(alertK[i]))}
   return out;
 }
 function renderCoach(C){
