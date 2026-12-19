@@ -891,6 +891,39 @@ html{scroll-padding-top:calc(var(--hdr,58px) + 72px)}
 #v-result .card{scroll-margin-bottom:24px}
 #rTabsAnchor{height:0}
 
+/* ===== 세션 대시보드 ===== */
+.dashlinecard{padding:14px var(--sp-card)}
+.dashline{all:unset; box-sizing:border-box; width:100%; display:flex; align-items:center; gap:10px; cursor:pointer; font-size:14px; line-height:1.5; color:var(--ink); word-break:keep-all; text-align:left}
+.dashline[hidden]{display:none}
+#todayCard .dashline{margin-top:14px; padding:12px 14px; border-radius:var(--r-in); background:var(--bg)}
+.dashline span{flex:1}
+.dashline::after{content:""; width:16px; height:16px; flex:none; background:var(--muted); -webkit-mask:var(--cv) center/contain no-repeat; mask:var(--cv) center/contain no-repeat; transform:rotate(-90deg)}
+.dashline:focus-visible{outline:2px solid var(--brand); outline-offset:3px; border-radius:var(--r-in)}
+.dtop{display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 10px; padding:12px 14px; border-radius:var(--r-in); background:var(--bg); margin:12px 0 4px}
+.dtop .k{font-size:12px; font-weight:700; color:var(--muted); width:100%}
+.dtop b{font-size:var(--fs-card); color:var(--alert-t)}
+.dtop .dtv{font-size:var(--fs-cap); color:var(--muted); font-variant-numeric:tabular-nums}
+.drows{display:flex; flex-direction:column}
+.drow{display:grid; grid-template-columns:1fr 132px; gap:12px; align-items:center; padding:14px 0; border-top:1px solid var(--line)}
+.drow:first-child{border-top:0}
+.drow .dn{font-size:14px; font-weight:700; line-height:1.35}
+.drow.hot .dn::after{content:"가장 흔들림"; display:inline-block; margin-left:6px; padding:1px 7px; border-radius:999px; font-size:11px; font-weight:700; background:var(--alert-soft); color:var(--alert-t); vertical-align:1px}
+.dref{font-size:11px; font-weight:600; color:var(--muted); background:var(--seg-track); padding:1px 6px; border-radius:999px}
+.dv{display:flex; align-items:baseline; gap:8px; margin-top:4px; font-variant-numeric:tabular-nums}
+.dv b{font-family:var(--f-num); font-size:22px; font-weight:800; line-height:1}
+.dsd{font-size:var(--fs-cap); font-weight:700; color:var(--muted)}
+.dchg{display:block; font-size:12px; color:var(--muted); margin-top:3px; font-variant-numeric:tabular-nums}
+.dm{font-size:12px; color:var(--muted); margin-top:4px; line-height:1.45; font-variant-numeric:tabular-nums}
+.dg{display:flex; flex-direction:column; align-items:flex-end; gap:3px}
+.din{font-size:12px; font-weight:700; color:var(--muted)}
+.dread{margin-top:8px; padding:14px; border-radius:var(--r-in); background:var(--bg)}
+.dread p{margin:0; font-size:14px; line-height:1.55}
+.dread p+p{margin-top:8px; font-size:12px}
+.dcmp,.dmiss{font-size:var(--fs-cap); color:var(--muted); margin:10px 0 0}
+.hitem .hdash{font-size:12px; color:var(--ink); font-weight:600; font-variant-numeric:tabular-nums}
+.dashsheet{margin-top:12px}
+.dv .dlab{font-size:12px; font-weight:700; color:var(--muted); align-self:center}
+
 </style>
 
 <div class="wrap">
@@ -975,6 +1008,7 @@ html{scroll-padding-top:calc(var(--hdr,58px) + 72px)}
   <!-- 4. 결과 -->
   <section id="v-result" class="wrap" hidden>
     <div class="card" id="todayCard" hidden><h3>오늘은 이것만</h3><div id="rToday" class="coach"></div></div>
+    <div class="card dashlinecard" id="dashLineCard" hidden><button type="button" class="dashline" id="dashLine" hidden onclick="dashGo()"><span></span></button></div>
     <div class="card">
       <div class="verdict">
         <div class="lamp ring" id="rLamp" data-v="-"></div>
@@ -1024,6 +1058,11 @@ html{scroll-padding-top:calc(var(--hdr,58px) + 72px)}
       </div>
       <div id="spList" class="splist"></div>
       <p class="hint" id="spNote"></p>
+    </div>
+
+    <div class="card" id="dashCard" data-rt="det" hidden>
+      <h3>세션 대시보드 <span class="muted" style="font-size:var(--fs-cap)">(이번 분석 동작별 값)</span></h3>
+      <div id="dashBody"></div>
     </div>
 
     <div class="card" data-rt="det">
@@ -2150,6 +2189,7 @@ function renderResult(complete){
   state.cons=null;try{state.cons=consistencyScore(an,state.mode);renderCons(state.cons)}catch(e){console.error(e)}
   try{renderAng(an)}catch(e){console.error(e)}
   if(complete&&S.n&&!state.saved){state.saved=true;saveSession(S)}
+  try{if(typeof renderDash==="function")renderDash(an)}catch(e){console.error(e)}   /* 세션 대시보드(표시 전용) */
   $("rImg").src=state.reportCanvas.toDataURL("image/jpeg",.9);
   $("copyBox").hidden=true;setHint(null);
   show("result");
@@ -3499,6 +3539,7 @@ function saveSession(S){
     spAvg:sp.length?median(sp):null,spMax:sp.length?Math.max(...sp):null,spN:sp.length,cons:state.cons?state.cons.score:null,img,
     review:null,med:Object.fromEntries(Object.entries(S.med).filter(([,v])=>v!=null).map(([k,v])=>[k,Math.round(v*1000)/1000])),focus:state.C&&state.C.focus?state.C.focus.k:null};
   try{if(state.mode==="PITCHING"&&state.an){const p=relPts(state.an);if(p.length)rec.rel={p:p.map(b=>[b.n,b.x,b.y]),t:state.an.swings.filter(usableSwing).length}}}catch(err){console.error(err)}   /* 선택 필드 */
+  try{if(typeof dashData==="function"){const dd=dashData(state.an,state.mode);if(dd&&Object.keys(dd.m).length)rec.dash=dd}}catch(err){console.error(err)}   /* 선택 필드: 세션 대시보드 값 */
   state.lastRecId=rec.id;try{showMemoCard(rec.id)}catch(err){console.error(err)}
   if(state.clips&&state.clips.length){rec.clipN=state.clips.length;const cl=state.clips;state.clips=null;
     CLIPS.put({sid:rec.id,pid,ts:rec.ts,clips:cl}).then(()=>CLIPS.prune(30)).catch(err=>console.error(err))}
@@ -3567,6 +3608,7 @@ function renderHistory(){
     if(x.avg!=null&&lp.filter(y=>y.mode===x.mode).length>=2&&x===[...lp].reverse().find(y=>y.mode===x.mode&&y.avg===Math.min(...lp.filter(z=>z.mode===x.mode).map(z=>z.avg)))){const bs=el("span","hstar","★ 가장 안정적인 기록");meta.appendChild(bs)}
     meta.prepend(top);meta.insertBefore(el("span","muted",`동작 ${x.n}회 · 부하 ${x.avg==null?"-":Math.round(x.avg)+"%"} · 신뢰도 ${x.qg||"-"}${x.cons!=null?` · 일관성 ${x.cons}점`:""}`),meta.children[1]||null);
     if(x.pt&&Object.keys(x.pt).length)meta.appendChild(Object.assign(el("span","num",Object.entries(x.pt).map(([c,v])=>`${PTN[c]||c} ${v.n}개${v.n>=3?" "+Math.round(v.avg)+"km/h":""}`).join(" · ")),{style:"font-size:var(--fs-cap)"}));
+    {const pv=typeof dashPreview==="function"?dashPreview(x):null;if(pv)meta.appendChild(el("span","hdash",pv))}
     if(x.spAvg)meta.appendChild(el("span","num",`구속 약 ${Math.round(x.spAvg)}km/h (최고 ${Math.round(x.spMax)})`));
     {const mb=el("button","phbtn","🎙 음성 메모");mb.type="button";mb.dataset.memo=x.id;mb.style.cssText="font-size:var(--fs-cap);padding:2px 0;align-self:flex-start";mb.onclick=ev=>{ev.stopPropagation();openMemo(x.id)};meta.appendChild(mb);updateMemoBtns(x.id)}
     if(x.clipN){const bt=el("button","phbtn","▶ 느린 영상 보기");bt.type="button";bt.style.cssText="font-size:var(--fs-cap);padding:2px 0;align-self:flex-start";bt.onclick=ev=>{ev.stopPropagation();openClips(x)};meta.appendChild(bt)}
@@ -3579,6 +3621,7 @@ function openSession(x){
     else b.appendChild(el("p","muted","저장 공간 때문에 이 기록의 리포트 이미지는 지워졌어요. 수치는 남아 있어요."));
     b.appendChild(el("p",null,`${x.lv} · 동작 ${x.n}회 · 주의 표시 ${x.flagged}회 · 부하 지수 ${x.avg==null?"-":Math.round(x.avg)+"%"} · 측정 신뢰도 ${x.qg||"-"}${x.q!=null?` (${x.q}점)`:""}${x.spAvg?` · 구속 약 ${Math.round(x.spAvg)}km/h`:""}`));
     {const p=relFromRec(x);if(x.mode==="PITCHING"&&p){const st=relStats(p),w=el("div","relcmp");w.appendChild(Object.assign(el("h4",null,`릴리스 포인트 일관성 (${x.rel.t}회 중 ${p.length}회 측정)`),{style:"margin:6px 0;font-size:.95rem"}));const g=el("div","relg");g.innerHTML=relGraph(p,st,{aria:"릴리스 포인트 그래프"});w.appendChild(g);const sd=el("div","relstats num");sd.innerHTML=relStatHTML(st);w.appendChild(sd);const rd=el("p","relread",st.word);rd.style.color=`var(--${st.key})`;w.appendChild(rd);b.appendChild(w)}}
+    try{if(typeof dashSheet==="function")b.appendChild(dashSheet(x))}catch(err){console.error(err)}
     const hint=el("p","hint");const row=el("div","actions");
     const sv=el("button","btn primary","리포트 이미지 저장");sv.type="button";sv.disabled=!x.img;
     sv.onclick=async()=>{if(!dl){hint.className="hint bad";hint.textContent="파일을 저장하지 못했어요. 잠시 후 다시 해보세요.";return}
@@ -4113,6 +4156,106 @@ $("onbAgain")&&$("onbAgain").addEventListener("click",()=>openOnboarding());
     return orig.apply(this,arguments)};
   if(document.body)start();else document.addEventListener("DOMContentLoaded",start);
 })();
+</script>
+
+<script>
+/* ===== 세션 대시보드 (표시 전용) =====
+   기존 동작별 값(MET[k].get)만 다시 모아 평균·흔들림·범위를 계산한다. 판정·지표 계산·릴리스 카드는 건드리지 않는다.
+   기록에는 선택 필드 rec.dash = {v:1, smp, t(쓸 수 있는 동작 수), m:{지표:[[동작번호, 값], ...]}} 만 덧붙인다(기존 필드는 그대로). */
+const DASH_K={PITCHING:["stride","abd","elbowA","elbowH","tilt","knee"],BATTING:METS.BATTING.slice()};
+const DASH_SAMPLE="샘플_투구영상.mp4";
+const dashUnit=d=>d.fmt===DEG?"°":"%p";
+const r1=v=>Math.round(v*10)/10;
+function dashData(an,mode){
+  if(!an||!an.swings)return null;const uw=an.swings.filter(usableSwing),m={};
+  for(const k of DASH_K[mode]||[]){const d=MET[k],cs=d.cs||1,a=[];
+    uw.forEach(s=>{const v=d.get(s);if(v!=null&&!Number.isNaN(v))a.push([s.n,r1(v*cs)])});
+    if(a.length)m[k]=a}
+  return{v:1,smp:state.sample?1:0,t:uw.length,m}}
+function dashStats(dd,mode){
+  const rows=[],miss=[];if(!dd||!dd.m)return{rows,miss};
+  for(const k of DASH_K[mode]||[]){const d=MET[k];if(!d)continue;const a=dd.m[k];if(!a||!a.length){miss.push(d.l);continue}
+    const cs=d.cs||1,vs=a.map(x=>x[1]),n=vs.length,mean=vs.reduce((p,q)=>p+q,0)/n;
+    const sd=n>=2?Math.sqrt(vs.reduce((p,q)=>p+(q-mean)*(q-mean),0)/(n-1)):null;
+    const lo=resv(d.lo,mode),hi=resv(d.hi,mode),inN=vs.filter(v=>v>=lo&&v<=hi).length,w=Math.max(1e-6,hi-lo);
+    rows.push({k,d,cs,a,vs,n,t:dd.t||n,mean,sd,mn:Math.min(...vs),mx:Math.max(...vs),lo,hi,inN,ratio:sd==null?null:sd/w,
+      out:mean<lo||mean>hi,ax0:resv(d.min,mode),ax1:resv(d.max,mode)})}
+  return{rows,miss}}
+const jos=(w,a,b)=>{const c=w.charCodeAt(w.length-1);return w+((c>=0xAC00&&c<=0xD7A3&&(c-0xAC00)%28)?a:b)};
+const SHAKY=.25,STEADY=.15;
+function dashRead(rows){
+  const ok=rows.filter(r=>r.n>=3&&r.ratio!=null);
+  const top=ok.length?ok.reduce((b,r)=>r.ratio>b.ratio?r:b):null;
+  const steady=ok.filter(r=>!r.out&&r.ratio<STEADY).sort((p,q)=>p.ratio-q.ratio)[0]||null;
+  const out=rows.filter(r=>r.out),shaky=ok.filter(r=>!r.out&&r.ratio>=SHAKY);
+  let line;
+  if(!rows.length)line=null;
+  else if(!ok.length)line="이번 분석에서는 측정 횟수가 3회 미만이라 흔들림은 아직 비교하기 어려워요.";
+  else if(top&&top.ratio>=SHAKY&&steady&&steady!==top)line=`이번 분석에서는 ${jos(steady.d.l,"은","는")} 일정한 편인데 ${jos(top.d.l,"이","가")} 흔들리는 편이에요.`;
+  else if(top&&top.ratio>=SHAKY)line=`이번 분석에서는 ${jos(top.d.l,"이","가")} 가장 많이 흔들리는 편이에요.`;
+  else if(out.length)line=`이번 분석에서는 흔들림은 크지 않은 편인데 ${out.map(r=>r.d.l).join("·")} 평균이 권장 범위 밖이에요.`;
+  else line="이번 분석에서는 측정된 항목이 비교적 일정한 편이에요.";
+  return{top,steady,out,shaky,ok,line}}
+/* 비교 대상: 같은 선수·같은 종목의 이전 '실제' 기록(샘플 아님, 같은 영상 재분석 아님, 대시보드 값 있음) */
+function dashPrev(cur){
+  if(!cur||cur.smp)return null;
+  try{const L=sessions(cur.pid||state.pid).filter(x=>x.id!==cur.id&&x.mode===cur.mode&&x.ts<cur.ts&&x.dash&&x.dash.m&&!x.dash.smp&&x.video!==DASH_SAMPLE&&(!cur.video||x.video!==cur.video));
+    return L.sort((a,b)=>b.ts-a.ts)[0]||null}catch{return null}}
+function dashChange(r,prev,mode){
+  if(!prev)return"";const pr=dashStats(prev.dash,mode).rows.find(x=>x.k===r.k);if(!pr)return"";
+  const dlt=Math.round(r.mean)-Math.round(pr.mean),u=dashUnit(r.d);
+  return`<span class="dchg">${r.d.fmt(pr.mean/r.cs)} → ${r.d.fmt(r.mean/r.cs)}, ${dlt>0?"+":dlt<0?"−":"±"}${Math.abs(dlt)}${u}</span>`}
+function dashDots(r){
+  const W=132,H=26,P=5,X=v=>P+(Math.max(r.ax0,Math.min(r.ax1,v))-r.ax0)/(r.ax1-r.ax0)*(W-2*P);
+  const a=X(r.lo),b=X(r.hi);let g=`<rect x="${P}" y="${H/2-1}" width="${W-2*P}" height="2" rx="1" fill="var(--seg-track)"/><rect x="${a.toFixed(1)}" y="3" width="${Math.max(2,b-a).toFixed(1)}" height="${H-6}" rx="5" fill="var(--good-soft)" stroke="var(--good)" stroke-opacity=".45"/>`;
+  const used=[];r.vs.forEach(v=>{const x=X(v);let k=0;while(used.some(u=>Math.abs(u[0]-x)<6&&u[1]===k))k++;used.push([x,k]);
+    const y=H/2+(k%2?1:-1)*Math.ceil(k/2)*6,inR=v>=r.lo&&v<=r.hi;
+    g+=`<circle cx="${x.toFixed(1)}" cy="${y}" r="4" fill="${inR?"var(--good)":"var(--alert)"}" stroke="var(--surface)" stroke-width="1.5"/>`});
+  return`<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${r.d.l} 동작별 값 ${r.n}개, 권장 범위 안 ${r.inN}개">${g}</svg>`}
+function dashHTML(dd,mode,opt){opt=opt||{};
+  const{rows,miss}=dashStats(dd,mode);
+  if(!rows.length)return`<p class="muted">측정된 동작이 없어 지표별 평균과 흔들림을 계산하지 못했어요. 선수 전신이 잘 보이게 옆에서 다시 찍어 보세요.</p>`+(miss.length?`<p class="dmiss">측정 못 한 항목: ${miss.join(", ")}</p>`:"");
+  const R=dashRead(rows),prev=opt.prev||null;
+  let h="";
+  if(R.top)h+=`<div class="dtop"><span class="k">가장 흔들리는 항목</span><b>${R.top.d.l}</b><span class="dtv">±${Math.round(R.top.sd)}${dashUnit(R.top.d)} · 권장 범위 폭의 ${Math.round(R.top.ratio*100)}%</span></div>`;
+  else h+=`<div class="dtop"><span class="k">가장 흔들리는 항목</span><span class="muted">측정 3회 이상인 항목이 없어 고르지 않았어요.</span></div>`;
+  h+=`<div class="drows">`+rows.map(r=>`<div class="drow${R.top===r?" hot":""}">
+    <div class="dl"><div class="dn">${r.d.tl(mode)}${r.d.ref?` <span class="dref">참고</span>`:""}</div>
+      <div class="dv"><span class="dlab">평균</span><b>${r.d.fmt(r.mean/r.cs)}</b><span class="dsd">${r.sd==null?"1회만 측정":"±"+Math.round(r.sd)+dashUnit(r.d)}</span></div>
+      ${prev?dashChange(r,prev,mode):""}
+      <div class="dm">${r.d.fmt(r.mn/r.cs)} ~ ${r.d.fmt(r.mx/r.cs)} · ${r.t}회 중 ${r.n}회 · 권장 ${r.d.rng(mode)}</div></div>
+    <div class="dg">${dashDots(r)}<div class="din">범위 안 ${r.inN}/${r.n}</div></div></div>`).join("")+`</div>`;
+  const p=[];
+  if(R.out.length)p.push(`평균이 권장 범위를 벗어난 항목: ${R.out.map(r=>`${r.d.l}(평균 ${r.d.fmt(r.mean/r.cs)}, 권장 ${r.d.rng(mode)})`).join(", ")}.`);
+  if(R.shaky.length)p.push(`평균은 권장 범위 안이지만 동작마다 차이가 큰 항목: ${R.shaky.map(r=>`${r.d.l}(±${Math.round(r.sd)}${dashUnit(r.d)})`).join(", ")}.`);
+  if(!R.out.length&&!R.shaky.length)p.push("평균이 권장 범위를 벗어나거나 동작마다 크게 흔들린 항목은 눈에 띄지 않아요.");
+  h+=`<div class="dread"><p><b>이번 분석에서는</b> ${p.join(" ")}</p><p class="muted">동작 ${rows.reduce((m,r)=>Math.max(m,r.t),0)}회로 계산한 값이라, 한 번의 결과로 단정하기보다 다음 분석과 함께 보세요. 흔들림은 표준편차이고, '가장 흔들리는 항목'은 단위가 달라도 비교할 수 있게 권장 범위 폭 대비 비율로 골랐어요(측정 3회 미만 제외).</p></div>`;
+  h+=`<p class="dcmp">${prev?`작은 글씨는 지난 실제 기록(${fmtDate(prev.ts)}) 평균과의 차이예요.`:(dd.smp?"샘플 영상 결과라 지난 기록과 비교하지 않아요.":"비교할 지난 실제 기록이 없어요. 다음 분석부터 평균 변화를 보여 드려요.")}</p>`;
+  if(miss.length)h+=`<p class="dmiss">측정 못 한 항목: ${miss.join(", ")}</p>`;
+  return h}
+function renderDash(an){
+  const card=$("dashCard"),body=$("dashBody"),lineCard=$("dashLineCard"),line=$("dashLine");if(!card||!body)return;
+  const mode=state.mode,dd=dashData(an,mode);
+  const cur=(state.lastRecId&&sessions(state.pid).find(x=>x.id===state.lastRecId))||{id:null,pid:state.pid,mode,ts:Date.now(),video:state.name,dash:dd};
+  const prev=dd&&!dd.smp?dashPrev({...cur,smp:0}):null;
+  card.hidden=false;body.innerHTML=dd?dashHTML(dd,mode,{prev}):`<p class="muted">세션 대시보드를 계산할 데이터가 부족해요.</p>`;
+  const R=dd?dashRead(dashStats(dd,mode).rows):null;
+  if(R&&R.line){line.querySelector("span").textContent=R.line;
+    const tc=$("todayCard");if(tc&&!tc.hidden){tc.appendChild(line);lineCard.hidden=true}else{lineCard.appendChild(line);lineCard.hidden=false}
+    line.hidden=false}else{line.hidden=true;lineCard.hidden=true}}
+function dashGo(){setRTab("det");   /* 상세 지표 탭으로 바꾸고, 대시보드가 고정 탭 바로 아래에 오도록 스크롤 */
+  requestAnimationFrame(()=>{const a=$("rTabsAnchor"),hd=document.querySelector(".top");if(!a)return;
+    const y=a.getBoundingClientRect().top+window.scrollY-(hd?hd.getBoundingClientRect().height:0)-8;window.scrollTo({top:Math.max(0,y),behavior:"smooth"});
+    const c=$("dashCard");if(c){c.setAttribute("tabindex","-1");setTimeout(()=>{try{c.focus({preventScroll:true})}catch{}},400)}})}
+/* 기록 목록 미리보기: 핵심 지표 평균 2~3개 */
+function dashPreview(x){try{if(!x.dash||!x.dash.m)return null;const all=dashStats(x.dash,x.mode).rows,rows=all.slice().sort((a,b)=>b.n-a.n).slice(0,3).sort((a,b)=>all.indexOf(a)-all.indexOf(b));   /* 측정 횟수가 많은 지표 3개 */if(!rows.length)return null;
+  return rows.map(r=>`${r.d.l} ${r.d.fmt(r.mean/r.cs)}`).join(" · ")}catch{return null}}
+/* 기록 열기: 저장된 대시보드 값으로 다시 그린다. 예전 기록은 안내만 */
+function dashSheet(x){const w=el("div","dashsheet");w.appendChild(Object.assign(el("h4",null,"세션 대시보드"),{style:"margin:6px 0"}));
+  const b=el("div");try{if(x.dash&&x.dash.m){const prev=x.dash.smp||x.video===DASH_SAMPLE?null:dashPrev({...x,smp:0});b.innerHTML=dashHTML(x.dash,x.mode,{prev})}
+    else b.innerHTML=`<p class="muted">세션 대시보드가 생기기 전에 저장된 기록이라 지표별 평균·흔들림 값이 없어요. 새로 분석한 기록부터 보여 드려요.</p>`}
+  catch(err){console.error(err);b.innerHTML=`<p class="muted">이 기록의 대시보드를 그리지 못했어요.</p>`}
+  w.appendChild(b);return w}
 </script>
 
 </body>
