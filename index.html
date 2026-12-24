@@ -2864,7 +2864,7 @@ function renderRelease(an){
   const rd=$("relRead");rd.textContent=st.word;rd.style.color=`var(--${st.key})`;
   if(st.lv===2){const t=$("todayCard"),d=el("div","reldrill");d.id="relDrill";
     d.innerHTML=`<p style="margin:10px 0 6px"><b>릴리스 위치가 투구마다 달라요.</b> 팔 높이와 팔이 지나가는 길을 먼저 맞춰 보세요.</p>`;
-    const row=el("div","actions");[["🧻 수건 드릴 하기","towel"],["⚾ 섀도 피칭 하기","shadow"]].forEach(([tx,id])=>{const b=el("button","btn",tx);b.type="button";b.onclick=()=>openDrill(id);row.appendChild(b)});d.appendChild(row);
+    const row=el("div","actions");[["수건 드릴 하기","towel"],["섀도 피칭 하기","shadow"]].forEach(([tx,id])=>{const b=el("button","btn",tx);b.type="button";b.onclick=()=>openDrill(id);row.appendChild(b)});d.appendChild(row);
     t.appendChild(d);t.hidden=false}
 }
 
@@ -3967,10 +3967,11 @@ const DRILLS=[
     need:"거울 또는 포수 역할을 해줄 사람",
     steps:["포수 쪽을 바라보고, 머리가 몸 중심선 위에 오게 서요.","천천히 투구 동작을 하며 머리가 한쪽으로 쏠리지 않게 해요.","팔을 다 휘두른 뒤에도 자세를 유지하고 2초 동안 멈춰요.","익숙해지면 속도를 조금씩 올려요."],
     check:"마무리 자세에서 2초 동안 흔들리지 않으면 성공이에요."},
-{id:"rotate",key:"tilt",mode:"BATTING",name:"어깨 회전 드릴",sub:"몸통 균형 잡고 회전하기",reps:"10회 × 2세트",secs:2.6,
-    why:"몸통이 옆으로 기울면 허리에 부담이 가고 배트 궤도도 흔들려요. 배트를 어깨에 걸치고 머리를 가운데 둔 채 몸만 돌려요.",
+{id:"rotate",key:"tilt",mode:"BATTING",name:"어깨 회전 드릴",sub:"머리 고정하고 몸통만 돌리기",reps:"10회 × 2세트",secs:2.6,
+    /* 시범 영상은 타격 자세에서 배트를 뒷어깨에 얹고 몸통을 돌리는 동작이라, 설명도 영상과 같은 자세로 맞췄다 (전에는 '배트를 양 어깨 뒤에 걸치기'라 영상과 달랐다) */
+    why:"몸통이 옆으로 기울면 허리에 부담이 가고 배트 궤도도 흔들려요. 타격 자세에서 머리를 가운데 둔 채 몸통만 돌리는 감각을 익혀요.",
     need:"배트 (또는 긴 막대)",
-    steps:["배트를 양 어깨 뒤에 걸치고 두 팔로 잡아요.","머리는 가운데에 그대로 두고, 상체만 천천히 돌려요.","허리를 숙이거나 옆으로 기울지 않게 해요.","좌우 번갈아 10번씩 해요."],
+    steps:["타격 자세로 서서 배트를 뒷어깨에 가볍게 얹어요.","머리는 가운데에 그대로 두고, 앞어깨를 안쪽으로 살짝 돌려 몸을 꼬아요.","배트를 휘두르지 말고 상체만 천천히 앞쪽으로 돌려요. 허리를 숙이거나 옆으로 기울지 않게 해요.","처음 자세로 돌아와 10번 반복해요."],
     check:"머리가 좌우로 흔들리지 않으면 성공이에요."},
 {id:"tee",key:"head",mode:"BATTING",name:"티 끝까지 보기",sub:"머리를 고정하고 공 보기",reps:"15개 × 2세트",secs:2.8,
     why:"머리가 움직이면 공을 보는 눈도 흔들려서 정확하게 맞히기 어려워요. 공이 맞는 순간과 맞은 뒤까지 티를 바라보는 연습이에요.",
