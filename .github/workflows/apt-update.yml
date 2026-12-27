@@ -1,0 +1,26 @@
+name: 성복동 실거래 갱신
+on:
+  schedule:
+    - cron: "17 22 * * *" # 매일 오전 7시 17분(한국 시간)
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: apt-update
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: 실거래가 받기
+        env:
+          MOLIT_KEY: ${{ secrets.MOLIT_KEY }}
+        run: python3 apt/update.py
+      - name: 저장
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add apt/data.json
+          git diff --cached --quiet && exit 0
+          git commit -m "성복동 실거래 갱신"
+          git pull --rebase && git push
