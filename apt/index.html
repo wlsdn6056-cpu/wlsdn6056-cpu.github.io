@@ -63,7 +63,10 @@ const META={"789": ["goldtown", "성복역 롯데캐슬 골드타운", 2356],
 "754": ["honor2", "버들치마을 경남아너스빌 2차", 214],
 "780": ["ipark", "성복아이파크", 351],
 "723": ["chelsea", "벽산첼시빌 2차", 951],
-"168-10": ["starhills", "성복역 서희스타힐스", 174]};
+"168-10": ["starhills", "성복역 서희스타힐스", 174],
+"167": ["kcc", "성복역 KCC스위첸", 0],
+"471-4": ["mont1", "몽펠리에 힐포레 101동", 0],
+"500-12": ["mont2", "몽펠리에 힐포레 102동", 0]};
 const $=i=>document.getElementById(i),med=a=>{a=[...a].sort((x,y)=>x-y);const n=a.length;return n?(a[n>>1]+a[(n-1)>>1])/2:0};
 const won=v=>{v=Math.round(v);const e=Math.floor(v/1e4),r=v%1e4;return (e?e+'억':'')+(r?(e?' ':'')+r.toLocaleString()+(e?'':'만'):'')};
 const ym=m=>`20${m.slice(0,2)}년 ${+m.slice(2)}월`,unit=t=>t.p/(t.a/3.3058);
@@ -123,5 +126,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  if(b.id=='back'){location.hash='';return}
  if(b.id=='more'){more+=2}else if(b.id=='tf'||b.id=='tc'){st.tab=b.id[1]}else if(b.id=='fav')st.fav=!st.fav;else if(d.z)st.z=+d.z;else return;save();list()});
 $('q').addEventListener('input',list);$('s').addEventListener('change',e=>{st.s=e.target.value;save();list()});
-fetch('data.json?h='+Math.floor(Date.now()/36e5)).then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{D=d;build();route()}).catch(()=>{$('n').textContent='자료를 불러오지 못했어요. 잠시 뒤 새로고침해 주세요.'});
+// Play Ball AI의 오프라인 저장(sw.js)이 옛 자료를 돌려주지 않도록 저장본을 지우고 새로 받습니다
+const clear=async()=>{try{for(const k of await caches.keys()){const c=await caches.open(k);await c.delete('data.json',{ignoreSearch:true})}}catch(e){}};
+clear().then(()=>fetch('data.json',{cache:'no-cache'})).then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{D=d;build();route()}).catch(()=>{$('n').textContent='자료를 불러오지 못했어요. 잠시 뒤 새로고침해 주세요.'});
 }</script></body></html>
