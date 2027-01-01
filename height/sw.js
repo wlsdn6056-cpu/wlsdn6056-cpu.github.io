@@ -1,6 +1,6 @@
 /* 우리 아이 성장 기록 오프라인 지원. 기록은 여기가 아니라 화면의 localStorage에만 있다.
    같은 주소의 다른 앱이 캐시를 비울 수 있어 화면을 IndexedDB에도 한 벌 더 저장한다. */
-const V='height-1',F=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png','icon-180.png'];
+const V='height-2',F=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png','icon-180.png'];
 const idb=()=>new Promise((ok,no)=>{const r=indexedDB.open('height-offline',1);r.onupgradeneeded=()=>r.result.createObjectStore('p');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
 const keep=async t=>{const d=await idb();await new Promise((ok,no)=>{const x=d.transaction('p','readwrite');x.objectStore('p').put(t,'html');x.oncomplete=ok;x.onerror=()=>no(x.error)});d.close()};
 const kept=async()=>{const d=await idb();const t=await new Promise((ok,no)=>{const r=d.transaction('p').objectStore('p').get('html');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});d.close();return t};
